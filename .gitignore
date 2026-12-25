@@ -1,0 +1,11 @@
+.claude/
+design/
+/typeface/
+*.md
+
+# Installed packages and build output
+node_modules/
+out/
+dist/
+*.log
+*.tsbuildinfo
