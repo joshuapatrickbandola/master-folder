@@ -1,0 +1,37 @@
+/* Design values from Figma. Use these instead of writing raw values in components. */
+:root {
+  /* Colours */
+  --bwhite-1: #ffffff; /* page, sidebar, cards, toolbars */
+  --bwhite-2: #f9f9f9; /* tab strip, folder pill */
+  --bblack-1: #111111; /* main text, icons */
+  --bblack-2: #333333; /* folder icon front, connectors */
+  --bblack-3: #555555; /* tab text, close icon */
+  --bblack-4: #aaaaaa; /* labels, parent paths, dividers */
+  --bblack-5: #cccccc; /* placeholders, hints */
+  --accent-yellow: #f8ff3b; /* highlight dot */
+  --notepad: #ffec9f; /* sticky note */
+  --selection: #9fedff; /* selected shape outline */
+
+  /* Shadows */
+  --shadow-card: 3px 4px 12.5px #00000008; /* sidebar, home cards, plan menus */
+  --shadow-toolbar: 3px 4px 12.5px #0000000d;
+  --shadow-notepad: 10px 10px 11px #0000000d;
+  --shadow-comment: 4px 4px 25px #00000008;
+
+  /* Type: use as `font: var(--type-title)` */
+  --font-family: 'Creato Display', system-ui, sans-serif;
+  --type-headline: 400 64px/60px var(--font-family); /* home headline */
+  --type-title: 500 64px/normal var(--font-family); /* document title */
+  --type-heading: 500 48px/normal var(--font-family); /* folder page heading */
+  --type-subtitle: 400 24px/normal var(--font-family);
+  --type-card-title: 500 20px/normal var(--font-family); /* home cards, app name */
+  --type-item: 400 20px/normal var(--font-family); /* to-do item and notes */
+  --type-pill: 500 16px/normal var(--font-family); /* folder pill */
+  --type-body: 400 16px/normal var(--font-family); /* editor, tabs, hints */
+  --type-column: 500 14px/normal var(--font-family); /* ITEM and NOTES headers */
+  --type-label: 400 14px/normal var(--font-family); /* folder and file labels */
+  --type-small: 400 12px/normal var(--font-family); /* sidebar rows, card and canvas text */
+  --type-credit: 300 12px/normal var(--font-family); /* made by hoxxvii */
+  --type-tiny: 400 10px/normal var(--font-family); /* sidebar "more", comments */
+  --type-section: 700 8px/normal var(--font-family); /* sidebar section labels, uppercase */
+}
