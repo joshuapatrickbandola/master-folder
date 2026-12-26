@@ -1,0 +1,40 @@
+/* A problem, shown in the corner until it is solved or closed. */
+.message {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  max-width: 420px;
+  padding: 12px 10px 12px 16px;
+  border: 1px solid var(--bblack-4);
+  border-radius: 9px;
+  background: var(--bwhite-1);
+  box-shadow: var(--shadow-toolbar);
+  font: var(--type-label);
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The negative margin lines the icon up with the first line of text. */
+.close {
+  display: flex;
+  flex: none;
+  margin-top: -4px;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.close:hover {
+  background: var(--bwhite-2);
+}
+
+.close:focus-visible {
+  outline: 1px solid var(--bblack-4);
+  outline-offset: -2px;
+}
