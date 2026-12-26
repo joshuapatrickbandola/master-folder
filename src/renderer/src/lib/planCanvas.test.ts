@@ -3,11 +3,13 @@ import { expect, it } from 'vitest'
 import type { PlanEdge, PlanNode } from '../../../shared/types'
 import {
   newPlanNode,
+  restore,
   SHAPE_COLORS,
   toCanvasEdge,
   toCanvasNode,
   toPlanEdge,
   toPlanNode,
+  typedItem,
   type CanvasNode
 } from './planCanvas'
 
@@ -107,4 +109,39 @@ it('makes new items at a place, with their own ids', () => {
   expect(newPlanNode({ kind: 'text' }, place)).toMatchObject({ ...place, content: null })
   expect(newPlanNode({ kind: 'comment' }, place)).toMatchObject({ text: '', collapsed: false })
   expect(newPlanNode({ kind: 'text' }, place).id).not.toBe(newPlanNode({ kind: 'text' }, place).id)
+})
+
+it('knows which changes are part of typing in an item', () => {
+  const typed: PlanNode = { ...comment, text: 'hi there' }
+  const empty: PlanNode = { ...comment, text: '' }
+  expect(typedItem(nodes, [shape, notepad, text, typed])).toBe('d')
+  expect(typedItem([shape], [{ ...shape, text: 'Gate' }])).toBe('a')
+  expect(typedItem([shape], [shape, notepad])).toBe('b')
+  expect(typedItem([shape, empty], [shape])).toBe('d')
+})
+
+it('knows which changes are not part of typing', () => {
+  expect(typedItem(nodes, [shape, notepad, text])).toBeNull()
+  expect(typedItem([], [shape])).toBeNull()
+  expect(typedItem(nodes, [shape, notepad, text, { ...comment, collapsed: false }])).toBeNull()
+  expect(typedItem(nodes, [{ ...shape, x: 1 }, notepad, text, comment])).toBeNull()
+  expect(
+    typedItem(
+      [text, comment],
+      [
+        { ...text, content: {} },
+        { ...comment, text: 'a' }
+      ]
+    )
+  ).toBeNull()
+  expect(typedItem(nodes, nodes)).toBeNull()
+})
+
+it('puts back an earlier version, and leaves what is the same alone', () => {
+  const shown = [shape, comment].map((node) => ({ ...toCanvasNode(node), selected: true }))
+  const moved = { ...shape, x: 50 }
+  const restored = restore([moved, comment, text], shown, toCanvasNode, toPlanNode)
+  expect(restored.map(toPlanNode)).toEqual([moved, comment, text])
+  expect(restored[0].selected).toBe(true)
+  expect(restored[1]).toBe(shown[1])
 })

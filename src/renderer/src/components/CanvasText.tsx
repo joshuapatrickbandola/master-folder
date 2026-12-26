@@ -61,6 +61,16 @@ function Editor({
     return focusWhenVisible(editor.view.dom)
   }, [editor, isTyping])
 
+  // Undo and redo on the canvas change the text from outside.
+  useEffect(() => {
+    if (isTyping || JSON.stringify(content) === JSON.stringify(editor.getJSON())) return
+    editor
+      .chain()
+      .setMeta('addToHistory', false)
+      .setContent(content ?? '', { emitUpdate: false })
+      .run()
+  }, [editor, content, isTyping])
+
   return (
     <>
       <NodeToolbar isVisible={isTyping} position={Position.Top} align="start">

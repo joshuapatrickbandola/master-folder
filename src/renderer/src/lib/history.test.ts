@@ -47,6 +47,13 @@ it('joins changes in a row with the same group into one step', () => {
   ])
 })
 
+it('drops a step that ends where it started', () => {
+  const history = historyOf(['a'], ['ab', 'note 1'], ['a', 'note 1'])
+  expect(versions(history)).toEqual(['a', 'start'])
+  expect(redo(history)).toBe(history)
+  expect(versions(historyOf(['a'], ['b'], ['a']))).toEqual(['a', 'b', 'a', 'start'])
+})
+
 it('starts a new step after an undo, even in the same group', () => {
   const history = undo(historyOf(['h', 'note 1'], ['moved']))
   expect(versions(record(history, 'hi', 'note 1'))).toEqual(['hi', 'h', 'start'])

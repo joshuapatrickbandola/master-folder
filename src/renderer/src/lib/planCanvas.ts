@@ -82,6 +82,50 @@ export function toPlanNode(node: CanvasNode): PlanNode {
   }
 }
 
+/**
+ * The item a change is about, if the change is part of typing in it: adding it, typing in it,
+ * or removing it because it was left empty. Null for every other change.
+ */
+export function typedItem(before: PlanNode[], after: PlanNode[]): string | null {
+  const changes = before
+    .map((old) => ({ old, now: after.find(({ id }) => id === old.id) }))
+    .filter(({ old, now }) => JSON.stringify(old) !== JSON.stringify(now))
+  const added = after.filter(({ id }) => !before.some((old) => old.id === id))
+  if (changes.length + added.length !== 1) return null
+
+  if (added.length === 1) return isEmptyText(added[0]) ? added[0].id : null
+  const { old, now } = changes[0]
+  if (!now) return isEmptyText(old) ? old.id : null
+  return withoutText(old) === withoutText(now) ? old.id : null
+}
+
+function isEmptyText(node: PlanNode): boolean {
+  if (node.kind === 'shape') return false
+  if (node.kind === 'comment') return node.text.trim() === ''
+  return !JSON.stringify(node.content).includes('"type":"text"')
+}
+
+function withoutText(node: PlanNode): string {
+  return JSON.stringify({ ...node, text: undefined, content: undefined })
+}
+
+/**
+ * Puts an earlier version of the items or lines on the canvas. Those that are the same stay
+ * as they are, and the others keep what is not saved, such as whether they are selected.
+ */
+export function restore<Saved extends { id: string }, Shown extends { id: string }>(
+  saved: Saved[],
+  shown: Shown[],
+  toShown: (saved: Saved) => Shown,
+  toSaved: (shown: Shown) => Saved
+): Shown[] {
+  return saved.map((item) => {
+    const current = shown.find(({ id }) => id === item.id)
+    if (current && JSON.stringify(toSaved(current)) === JSON.stringify(item)) return current
+    return { ...current, ...toShown(item) }
+  })
+}
+
 function sizeOf(node: CanvasNode, usual: { w: number; h: number }): { w: number; h: number } {
   return { w: node.width ?? usual.w, h: node.height ?? usual.h }
 }

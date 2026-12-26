@@ -14,13 +14,16 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/base.css'
 import type { PlanEdge, PlanNode, Side } from '../../../shared/types'
+import { record, redo, startHistory, undo, type History } from '../lib/history'
 import {
   newPlanNode,
+  restore,
   SHAPE_COLORS,
   toCanvasEdge,
   toCanvasNode,
   toPlanEdge,
   toPlanNode,
+  typedItem,
   type CanvasNode,
   type NewItem
 } from '../lib/planCanvas'
@@ -84,15 +87,44 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
 
   // Saves a move or resize once it is done, and ignores what is not saved, such as
   // which item is selected.
-  const saved = useRef(JSON.stringify(plan))
+  const [opened] = useState(() => startHistory(JSON.stringify(plan)))
+  const history = useRef(opened)
+  /** Typing has ended, so more typing in the same item is a new step to undo. */
+  const typingEnded = useRef(false)
+  const isMoving = nodes.some((node) => node.dragging || node.resizing)
   useEffect(() => {
-    if (nodes.some((node) => node.dragging || node.resizing)) return
+    if (isMoving) return
     const next = { nodes: nodes.map(toPlanNode), edges: edges.map(toPlanEdge) }
     const text = JSON.stringify(next)
-    if (text === saved.current) return
-    saved.current = text
+    const { present } = history.current
+    if (text === present) return
+    const item = typedItem((JSON.parse(present) as PlanContent).nodes, next.nodes)
+    // An item left empty is removed after typing in it has ended, but still belongs to it.
+    if (typingEnded.current && next.nodes.some(({ id }) => id === item)) {
+      history.current = { ...history.current, group: null }
+    }
+    typingEnded.current = false
+    history.current = record(history.current, text, item)
     onChange(next)
-  }, [nodes, edges, onChange])
+  }, [nodes, edges, isMoving, onChange])
+
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent): void {
+      const step = stepFor(event)
+      // Text fields undo their own typing.
+      if (!step || isTyping() || document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      const changed = step(history.current)
+      if (isMoving || changed === history.current) return
+      history.current = changed
+      const plan = JSON.parse(changed.present) as PlanContent
+      setNodes((nodes) => restore(plan.nodes, nodes, toCanvasNode, toPlanNode))
+      setEdges((edges) => restore(plan.edges, edges, toCanvasEdge, toPlanEdge))
+      onChange(plan)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [isMoving, onChange])
 
   function add(item: NewItem): void {
     if (!flow || !menu) return
@@ -135,7 +167,14 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
   }
 
   return (
-    <div ref={measure} className={styles.canvas}>
+    <div
+      ref={measure}
+      className={styles.canvas}
+      onBlur={({ target }) => {
+        // By now, the text may no longer be editable.
+        if (target.matches('textarea, [contenteditable]')) typingEnded.current = true
+      }}
+    >
       {start && (
         <ReactFlow
           defaultViewport={start}
@@ -183,6 +222,14 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
 
 function isTyping(): boolean {
   return document.activeElement?.matches('textarea, [contenteditable="true"]') ?? false
+}
+
+/** Ctrl+Z undoes, and Ctrl+Shift+Z or Ctrl+Y redoes. */
+function stepFor(event: KeyboardEvent): ((history: History<string>) => History<string>) | null {
+  if (!event.ctrlKey || event.altKey) return null
+  const key = event.key.toLowerCase()
+  if (key === 'z') return event.shiftKey ? redo : undo
+  return key === 'y' && !event.shiftKey ? redo : null
 }
 
 function nearestSide({ x, y, width, height }: DOMRect, atX: number, atY: number): Side {
