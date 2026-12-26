@@ -9,6 +9,11 @@ import MoveDialog from './MoveDialog'
 import RichText from './RichText'
 import TodoList from './TodoList'
 
+const PLACEHOLDERS = {
+  journal: 'What did you do today? type /img to upload and attach a photo',
+  lecture: 'What did you discuss today? type /img to upload and attach a photo'
+}
+
 interface DocPageProps {
   /** The document in the latest scan. Its contents are read from its file. */
   summary: DocSummary
@@ -74,19 +79,17 @@ function DocPage({
       />
 
       {doc.type === 'todo' && <TodoList items={doc.items} onChange={(items) => edit({ items })} />}
-      {doc.type === 'journal' && (
+      {(doc.type === 'journal' || doc.type === 'lecture') && (
         <RichText
           content={doc.content}
-          placeholder="What did you do today? type /img to upload and attach a photo"
+          placeholder={PLACEHOLDERS[doc.type]}
           onChange={(content) => edit({ content })}
           saveImage={saveImage}
           onError={onError}
         />
       )}
-      {/* Until the other document types are built. */}
-      {(doc.type === 'lecture' || doc.type === 'plan') && (
-        <p className={styles.message}>This page is not built yet.</p>
-      )}
+      {/* Until plans are built. */}
+      {doc.type === 'plan' && <p className={styles.message}>This page is not built yet.</p>}
 
       {moving && (
         <MoveDialog
