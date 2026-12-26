@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAppInfo } from '../lib/useAppInfo'
 import { saveAll } from '../lib/useDocument'
-import { messageOf } from '../lib/useLibrary'
+import { messageOf } from '../../../shared/messages'
 import Dialog from './Dialog'
 import styles from './Dialog.module.css'
 
@@ -17,7 +17,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }): React.JSX.Element
     try {
       await window.api.openDataFolder()
     } catch (error) {
-      setProblem(`The folder could not be opened. (${messageOf(error)})`)
+      setProblem(`The folder could not be opened. ${messageOf(error)}`)
     }
   }
 

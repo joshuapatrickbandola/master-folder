@@ -1,7 +1,7 @@
 // Puts images into the text: with "/img", by pasting, and by dropping files.
 import { Extension, InputRule, type Command, type Editor, type JSONContent } from '@tiptap/core'
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state'
-import { messageOf } from './useLibrary'
+import { messageOf } from '../../../shared/messages'
 
 interface InsertImagesOptions {
   /** Saves a copy of the image and returns the address that shows it. */
@@ -88,7 +88,7 @@ async function insert(
       images.push({ type: 'image', attrs: { src: await save(file), alt: file.name } })
     } catch (problem) {
       console.error(problem)
-      problems.push(`"${file.name}" could not be added. ${messageOf(problem)}.`)
+      problems.push(`"${file.name}" could not be added. ${messageOf(problem)}`)
     }
   }
   if (problems.length > 0) onError(problems.join(' '))

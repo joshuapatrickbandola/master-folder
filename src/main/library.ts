@@ -3,6 +3,7 @@ import { app, dialog, nativeTheme, type BrowserWindow } from 'electron'
 import { stat } from 'fs/promises'
 import { homedir } from 'os'
 import { join } from 'path'
+import { messageOf } from '../shared/messages'
 import { ensureDataFolder } from './storage/folders'
 import {
   copyDataFolder,
@@ -109,8 +110,4 @@ async function prepare(folder: string): Promise<Library> {
     nativeTheme.themeSource = 'light'
   }
   return { folder }
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }

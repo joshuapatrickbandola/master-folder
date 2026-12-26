@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
+import { messageOf } from '../../../shared/messages'
 import { ROOT_FOLDERS, type DocType, type FolderNode, type Pin } from '../../../shared/types'
 import { isPinned, itemName, itemPath, moveTargets, togglePin, type Item } from '../lib/items'
 import { deleteAndForget } from '../lib/useDocument'
-import { messageOf } from '../lib/useLibrary'
 import ContextMenu, { type MenuEntry } from './ContextMenu'
 import Dialog from './Dialog'
 import styles from './Dialog.module.css'
@@ -66,9 +66,7 @@ function FolderView({
       await change()
     } catch (problem) {
       console.error(problem)
-      onError(
-        `${failure} It may be open in another program or no longer exist. (${messageOf(problem)})`
-      )
+      onError(`${failure} ${messageOf(problem)}`)
     } finally {
       await refresh()
       busy.current = false

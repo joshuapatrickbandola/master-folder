@@ -1,8 +1,8 @@
 // Loads an open document, and saves its edits even after its tab is left or closed.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { messageOf } from '../../../shared/messages'
 import type { Doc } from '../../../shared/types'
 import { createAutosave, type Autosave } from './autosave'
-import { messageOf } from './useLibrary'
 
 export interface OpenDocument {
   /** Null until it is loaded, or if it could not be read. */
@@ -62,7 +62,10 @@ export function useDocument({ id, path, refresh, onSaveError }: UseDocumentOptio
       latest.current = loaded
       setDoc(loaded)
     }
-    load(entry).catch((problem) => active && setError(messageOf(problem)))
+    load(entry).catch((problem) => {
+      console.error(problem)
+      if (active) setError(messageOf(problem))
+    })
 
     return () => {
       active = false
@@ -152,7 +155,7 @@ function createEntry(
       onError: (problem) => {
         console.error(problem)
         onSaveError(
-          `Your last changes are not saved yet. Trying again every few seconds. (${messageOf(problem)})`
+          `Your last changes are not saved yet. Trying again every few seconds. ${messageOf(problem)}`
         )
       }
     })

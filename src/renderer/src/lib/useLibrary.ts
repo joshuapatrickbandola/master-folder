@@ -1,5 +1,6 @@
 // Loads the folder tree and app state, and keeps them up to date.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { messageOf } from '../../../shared/messages'
 import type { AppState, FolderNode } from '../../../shared/types'
 
 export interface Library {
@@ -35,7 +36,8 @@ export function useLibrary(): Library {
         setScanError(null)
       },
       (problem) => {
-        if (isLatest()) setScanError(messageOf(problem))
+        console.error(problem)
+        if (isLatest()) setScanError(`Your files could not be read. ${messageOf(problem)}`)
       }
     )
   }, [])
@@ -48,7 +50,10 @@ export function useLibrary(): Library {
     setState(next)
     window.api.writeState(next).then(
       () => setStateError(null),
-      (problem) => setStateError(messageOf(problem))
+      (problem) => {
+        console.error(problem)
+        setStateError(`Your pins and open tabs could not be saved. ${messageOf(problem)}`)
+      }
     )
   }, [])
 
@@ -61,7 +66,12 @@ export function useLibrary(): Library {
         latestState.current = loaded
         setState(loaded)
       })
-      .catch((problem) => active && setStateError(messageOf(problem)))
+      .catch((problem) => {
+        console.error(problem)
+        if (active) {
+          setStateError(`Your pins and open tabs could not be loaded. ${messageOf(problem)}`)
+        }
+      })
     return () => {
       active = false
     }
@@ -75,10 +85,4 @@ export function useLibrary(): Library {
   }, [refresh])
 
   return { tree, state, error: stateError ?? scanError, refresh, updateState }
-}
-
-/** Electron adds "Error invoking remote method ..." in front of the real message. */
-export function messageOf(problem: unknown): string {
-  const text = problem instanceof Error ? problem.message : String(problem)
-  return text.replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '')
 }

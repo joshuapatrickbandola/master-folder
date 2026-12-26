@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { messageOf } from '../../../shared/messages'
 import type { DocSummary, FolderNode } from '../../../shared/types'
 import { moveTargets, type Item } from '../lib/items'
 import { useDocument } from '../lib/useDocument'
-import { messageOf } from '../lib/useLibrary'
 import DocHeader from './DocHeader'
 import styles from './DocPage.module.css'
 import MoveDialog from './MoveDialog'
@@ -46,9 +46,7 @@ function DocPage({
       await window.api.moveItem(path, toFolder)
     } catch (problem) {
       console.error(problem)
-      onError(
-        `"${title}" could not be moved. It may be open in another program or no longer exist. (${messageOf(problem)})`
-      )
+      onError(`"${title}" could not be moved. ${messageOf(problem)}`)
     }
     await refresh()
   }
@@ -61,7 +59,7 @@ function DocPage({
     return (
       <div className={styles.page}>
         <p role="alert" className={styles.message}>
-          {`"${title}" could not be opened. Its file has not been changed. (${error})`}
+          {`"${title}" could not be opened. ${error}`}
         </p>
       </div>
     )
