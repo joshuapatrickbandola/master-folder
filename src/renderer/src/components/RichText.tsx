@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isTextSelection, type Extensions, type JSONContent } from '@tiptap/core'
+import { isNodeSelection, type Extensions, type JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import { canRead, editorExtensions } from '../lib/editorExtensions'
@@ -7,12 +7,18 @@ import { InsertImages } from '../lib/insertImages'
 import styles from './RichText.module.css'
 import TextToolbar from './TextToolbar'
 
-// Just below the selected text, or above it near the bottom of the window.
+// Just below the selected text, or above it near the bottom of the window. If the text
+// fills the window, the toolbar goes over it, so that it can always be seen.
+const TOOLBAR_GAP = 18
 const TOOLBAR_POSITION = {
   placement: 'bottom-start',
-  offset: 18,
+  offset: TOOLBAR_GAP,
   flip: { padding: 8 },
-  shift: { padding: 8 }
+  // The gap is added after this, so there has to be room for it.
+  shift: {
+    padding: { left: 8, right: 8, top: 8 + TOOLBAR_GAP, bottom: 8 + TOOLBAR_GAP },
+    crossAxis: true
+  }
 } as const
 
 interface RichTextProps {
@@ -84,8 +90,10 @@ function WritingArea({ content, extensions, onChange }: WritingAreaProps): React
         editor={editor}
         options={TOOLBAR_POSITION}
         // Not for a clicked image, which has no text to format.
-        shouldShow={({ editor, state }) =>
-          editor.isEditable && isTextSelection(state.selection) && !state.selection.empty
+        shouldShow={({ editor, state: { doc, selection } }) =>
+          editor.isEditable &&
+          !isNodeSelection(selection) &&
+          doc.textBetween(selection.from, selection.to) !== ''
         }
       >
         <TextToolbar editor={editor} />
