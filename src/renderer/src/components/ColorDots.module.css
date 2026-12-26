@@ -1,0 +1,41 @@
+/* A row of colors to choose from, in the same style as the add menu. */
+.row {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 29px;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: var(--bwhite-1);
+  box-shadow: var(--shadow-card);
+}
+
+/* The space between the dots belongs to the buttons, so they are easier to hit. */
+.color {
+  display: flex;
+  align-items: center;
+  height: 23px;
+  padding: 0 5px;
+  border-radius: 2px;
+}
+
+.color:hover {
+  background: var(--bwhite-2);
+}
+
+.color:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* A ring around the current color, with a gap so it also shows around dark grey. */
+.color[aria-checked='true'] .dot {
+  box-shadow:
+    0 0 0 1.5px var(--bwhite-1),
+    0 0 0 2.5px var(--bblack-2);
+}
