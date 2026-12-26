@@ -2,7 +2,7 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { PlanEdge, PlanNode, ShapeKind, Side } from '../../../shared/types'
 
-export type ShapeNode = Node<{ shape: ShapeKind; color: string }, 'shape'>
+export type ShapeNode = Node<{ shape: ShapeKind; color: string; text: string }, 'shape'>
 export type NotepadNode = Node<{ content: unknown }, 'notepad'>
 export type TextNode = Node<{ content: unknown }, 'text'>
 export type CommentNode = Node<{ text: string; collapsed: boolean }, 'comment'>
@@ -37,7 +37,7 @@ export function toCanvasNode(node: PlanNode): CanvasNode {
   const base = { id: node.id, position: { x: node.x, y: node.y } }
   switch (node.kind) {
     case 'shape': {
-      const data = { shape: node.shape, color: node.color }
+      const data = { shape: node.shape, color: node.color, text: node.text ?? '' }
       return { ...base, type: 'shape', width: node.w, height: node.h, data }
     }
     case 'notepad': {
@@ -56,8 +56,9 @@ export function toPlanNode(node: CanvasNode): PlanNode {
   const base = { id: node.id, x: node.position.x, y: node.position.y }
   switch (node.type) {
     case 'shape': {
-      const { shape, color } = node.data
-      return { ...base, kind: 'shape', shape, ...sizeOf(node, SHAPE_SIZE), color }
+      const { shape, color, text } = node.data
+      const saved = { ...base, kind: node.type, shape, ...sizeOf(node, SHAPE_SIZE), color }
+      return text === '' ? saved : { ...saved, text }
     }
     case 'notepad': {
       const { content } = node.data

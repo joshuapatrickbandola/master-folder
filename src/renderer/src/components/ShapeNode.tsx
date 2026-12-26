@@ -1,44 +1,78 @@
-import { NodeResizer, type NodeProps } from '@xyflow/react'
+import { useState } from 'react'
+import { NodeResizer, useReactFlow, type NodeProps } from '@xyflow/react'
 import type { ShapeKind } from '../../../shared/types'
 import type { ShapeNode as ShapeNodeType } from '../lib/planCanvas'
 import styles from './ShapeNode.module.css'
 
 const MIN_SIZE = 20
 
-// The same as the usual outline, so a shape in this color gets a dark one.
-const OUTLINE_COLOR = '#9fedff'
+// The same as the usual box, so a shape in this color gets a dark one.
+const BOX_COLOR = '#9fedff'
+const DARK_COLOR = '#333333'
 
-// Each shape fills a box of 100 by 100.
-const PATHS: Record<ShapeKind, string> = {
-  square: 'M0 0H100V100H0Z',
-  triangle: 'M50 0L100 100H0Z',
-  circle: 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z',
-  pentagon: 'M50 0L100 38.2L80.9 100H19.1L0 38.2Z',
-  diamond: 'M50 0L100 50L50 100L0 50Z'
+// Each shape fills a box of 100 by 100. The inset is where its text fits, in the
+// same order as in CSS: top, right, bottom, left.
+const SHAPES: Record<ShapeKind, { path: string; inset: string }> = {
+  square: { path: 'M0 0H100V100H0Z', inset: '6%' },
+  triangle: { path: 'M50 0L100 100H0Z', inset: '45% 24% 5%' },
+  circle: { path: 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z', inset: '15%' },
+  pentagon: { path: 'M50 0L100 38.2L80.9 100H19.1L0 38.2Z', inset: '25% 16% 6%' },
+  diamond: { path: 'M50 0L100 50L50 100L0 50Z', inset: '25%' }
 }
 
-/** A shape on a plan's canvas. Drag it to move it, or drag a corner to resize it. */
-function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>): React.JSX.Element {
-  const outline = data.color === OUTLINE_COLOR ? 'var(--bblack-2)' : undefined
+/**
+ * A shape on a plan's canvas. Drag it to move it, drag a corner to resize it, or
+ * double-click it to type in it.
+ */
+function ShapeNode({ id, data, selected }: NodeProps<ShapeNodeType>): React.JSX.Element {
+  const { updateNodeData } = useReactFlow<ShapeNodeType>()
+  const [isTyping, setIsTyping] = useState(false)
+  const { path, inset } = SHAPES[data.shape]
+  const box = data.color === BOX_COLOR ? { borderColor: 'var(--bblack-2)' } : undefined
+  const textColor = data.color === DARK_COLOR ? 'var(--bwhite-1)' : 'var(--bblack-1)'
 
   return (
     <>
-      <svg className={styles.shape} viewBox="0 0 100 100" preserveAspectRatio="none">
-        <path
-          d={PATHS[data.shape]}
-          fill={data.color}
-          className={selected ? styles.selected : undefined}
-          style={selected ? { stroke: outline } : undefined}
-          // Keeps the outline even when the shape is stretched.
-          vectorEffect="non-scaling-stroke"
-        />
+      <svg
+        className={styles.shape}
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        onDoubleClick={() => setIsTyping(true)}
+      >
+        <path d={path} fill={data.color} />
       </svg>
+      <div
+        className={styles.label}
+        style={{ inset, color: textColor }}
+        onDoubleClick={() => setIsTyping(true)}
+      >
+        {isTyping ? (
+          <textarea
+            // The canvas does not move the shape while its text is selected.
+            className={`${styles.text} ${styles.field} nodrag`}
+            rows={1}
+            aria-label="Text in the shape"
+            autoFocus
+            value={data.text}
+            onFocus={({ target }) =>
+              target.setSelectionRange(target.value.length, target.value.length)
+            }
+            onChange={(event) => updateNodeData(id, { text: event.target.value })}
+            onBlur={() => setIsTyping(false)}
+            onKeyDown={(event) => event.key === 'Escape' && setIsTyping(false)}
+          />
+        ) : (
+          <p className={styles.text}>{data.text}</p>
+        )}
+      </div>
       <NodeResizer
         isVisible={selected}
         minWidth={MIN_SIZE}
         minHeight={MIN_SIZE}
         handleClassName={styles.corner}
         lineClassName={styles.side}
+        handleStyle={box}
+        lineStyle={box}
       />
     </>
   )

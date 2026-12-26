@@ -5,6 +5,35 @@
   height: 100%;
 }
 
+/* The part of the shape that holds its text, which stays in the middle. */
+.label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  overflow: hidden;
+}
+
+.text {
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: var(--type-small);
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Grows with what is typed, then scrolls once the shape is full. */
+.field {
+  max-height: 100%;
+  resize: none;
+  field-sizing: content;
+}
+
 /* The box around a selected shape. The sides do not resize it, because they are for
    connecting shapes. */
 .side {

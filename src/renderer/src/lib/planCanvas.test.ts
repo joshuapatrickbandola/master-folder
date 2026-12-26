@@ -38,6 +38,14 @@ it.each(nodes)('keeps everything about a $kind', (node) => {
   expect(toPlanNode(toCanvasNode(node))).toEqual(node)
 })
 
+it('keeps the text of a shape, and leaves it out when there is none', () => {
+  const labelled = { ...shape, text: 'Main gate\nopens at 7' }
+  expect(toPlanNode(toCanvasNode(labelled))).toEqual(labelled)
+  // A plan saved before shapes had text must not change just by being opened.
+  expect(JSON.stringify(toPlanNode(toCanvasNode(shape)))).toBe(JSON.stringify(shape))
+  expect(toPlanNode(toCanvasNode({ ...shape, text: '' }))).not.toHaveProperty('text')
+})
+
 it('does not save what is only true while the plan is open', () => {
   const open = { selected: true, dragging: true, measured: { width: 3, height: 3 } }
   for (const node of nodes) {
