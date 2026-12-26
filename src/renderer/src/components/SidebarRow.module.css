@@ -1,0 +1,46 @@
+/* 14px of text plus 5px above and below gives the 10px gap between rows in the
+   design, with no dead space to click. The margins keep the text aligned. */
+.row {
+  display: flex;
+  align-items: center;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font: var(--type-small);
+  line-height: 14px;
+  text-align: left;
+  white-space: pre;
+}
+
+.row:hover,
+.row[aria-current] {
+  background: var(--bwhite-2);
+}
+
+.row:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
+
+/* Document icons are 11px wide and folders 13px, but all text starts at 17px. */
+.icon {
+  display: flex;
+  flex: none;
+  width: 17px;
+}
+
+/* When space runs out, parent folders are cut first and the name last. */
+.parents,
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.parents {
+  flex: 0 1000 auto;
+  color: var(--bblack-4);
+}
+
+.name {
+  flex: 0 1 auto;
+}
