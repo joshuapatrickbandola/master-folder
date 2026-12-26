@@ -1,0 +1,51 @@
+/* The writing area. Its text comes from the editor, so elements are styled by tag. */
+.content {
+  min-height: 40vh;
+  outline: none;
+  font: var(--type-body);
+  overflow-wrap: anywhere;
+}
+
+.content > * + * {
+  margin-top: 19px;
+}
+
+/* Shown by the editor while there is no text. */
+.content p[data-placeholder]::before {
+  float: left;
+  height: 0;
+  color: var(--bblack-5);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+.content ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.content li + li,
+.content li > * + * {
+  margin-top: 6px;
+}
+
+.content mark {
+  background: var(--accent-yellow);
+  color: inherit;
+}
+
+.content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* The editor adds this class to an image that is clicked. */
+.content img:global(.ProseMirror-selectednode) {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+
+.message {
+  color: var(--bblack-4);
+}
