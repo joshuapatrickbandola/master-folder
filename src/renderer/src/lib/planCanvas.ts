@@ -2,16 +2,15 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { PlanEdge, PlanNode, Point, ShapeKind, Side } from '../../../shared/types'
 
-type TextData = {
-  content: unknown
-  /** Just added, so the user can type in it straight away. Not saved. */
-  isNew?: boolean
-}
+/** Just added, so the user can type in it straight away. Not saved. */
+type New = { isNew?: boolean }
+
+type TextData = { content: unknown } & New
 
 export type ShapeNode = Node<{ shape: ShapeKind; color: string; text: string }, 'shape'>
 export type NotepadNode = Node<TextData, 'notepad'>
 export type TextNode = Node<TextData, 'text'>
-export type CommentNode = Node<{ text: string; collapsed: boolean }, 'comment'>
+export type CommentNode = Node<{ text: string; collapsed: boolean } & New, 'comment'>
 export type CanvasNode = ShapeNode | NotepadNode | TextNode | CommentNode
 
 /** The first color is used for new shapes. */
@@ -19,6 +18,8 @@ export const SHAPE_COLORS = ['#aaaaaa', '#333333', '#ffec9f', '#9fedff']
 
 const SHAPE_SIZE = { w: 181, h: 125 }
 const NOTEPAD_SIZE = { w: 150, h: 120 }
+// Comments stay on top, also when what they are about is selected and comes forward.
+const COMMENT_LAYER = 2000
 
 /** What to add to a plan. A shape also needs its kind and color. */
 export type NewItem =
@@ -52,8 +53,10 @@ export function toCanvasNode(node: PlanNode): CanvasNode {
     }
     case 'text':
       return { ...base, type: 'text', data: { content: node.content } }
-    case 'comment':
-      return { ...base, type: 'comment', data: { text: node.text, collapsed: node.collapsed } }
+    case 'comment': {
+      const data = { text: node.text, collapsed: node.collapsed }
+      return { ...base, type: 'comment', zIndex: COMMENT_LAYER, data }
+    }
   }
 }
 
