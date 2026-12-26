@@ -100,10 +100,10 @@
   outline-offset: 2px;
 }
 
-/* Shown in place of the sidebar when it is collapsed, where its button was. */
+/* Shown when the sidebar is collapsed. It is below the strip of tabs, which can be full. */
 .reopen {
   position: absolute;
-  top: 33px;
+  top: 58px;
   left: 24px;
   z-index: 1;
 }
