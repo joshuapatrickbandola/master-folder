@@ -1,0 +1,41 @@
+/* Rows have 5px of padding above and below. The margins here allow for it, so the
+   visible gaps match the design: 10px under the heading, 24px between sections. */
+.section {
+  margin-bottom: -5px;
+}
+
+.title {
+  margin-bottom: 5px;
+  color: var(--bblack-4);
+  font: var(--type-section);
+  line-height: 10px;
+  text-transform: uppercase;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--bblack-4);
+  font: var(--type-tiny);
+  line-height: 12px;
+}
+
+.more:hover {
+  background: var(--bwhite-2);
+}
+
+.more:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
+
+.arrow {
+  display: flex;
+}
+
+.more[aria-expanded='true'] .arrow {
+  transform: rotate(180deg);
+}
