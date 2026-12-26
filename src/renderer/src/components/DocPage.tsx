@@ -6,6 +6,7 @@ import { messageOf } from '../lib/useLibrary'
 import DocHeader from './DocHeader'
 import styles from './DocPage.module.css'
 import MoveDialog from './MoveDialog'
+import PlanCanvas from './PlanCanvas'
 import RichText from './RichText'
 import TodoList from './TodoList'
 
@@ -67,29 +68,37 @@ function DocPage({
   }
   if (!doc) return null
 
-  return (
-    <div className={styles.page}>
-      <DocHeader
-        title={doc.title}
-        subtitle={doc.subtitle}
-        createdAt={doc.createdAt}
-        folder={path.slice(0, path.lastIndexOf('/'))}
-        onEdit={edit}
-        onMove={() => setMoving(true)}
-      />
+  const header = (
+    <DocHeader
+      title={doc.title}
+      subtitle={doc.subtitle}
+      createdAt={doc.createdAt}
+      folder={path.slice(0, path.lastIndexOf('/'))}
+      onEdit={edit}
+      onMove={() => setMoving(true)}
+    />
+  )
 
-      {doc.type === 'todo' && <TodoList items={doc.items} onChange={(items) => edit({ items })} />}
-      {(doc.type === 'journal' || doc.type === 'lecture') && (
-        <RichText
-          content={doc.content}
-          placeholder={PLACEHOLDERS[doc.type]}
-          onChange={(content) => edit({ content })}
-          saveImage={saveImage}
-          onError={onError}
-        />
+  return (
+    <>
+      {doc.type === 'plan' ? (
+        <PlanCanvas plan={{ nodes: doc.nodes, edges: doc.edges }} header={header} onChange={edit} />
+      ) : (
+        <div className={styles.page}>
+          {header}
+          {doc.type === 'todo' ? (
+            <TodoList items={doc.items} onChange={(items) => edit({ items })} />
+          ) : (
+            <RichText
+              content={doc.content}
+              placeholder={PLACEHOLDERS[doc.type]}
+              onChange={(content) => edit({ content })}
+              saveImage={saveImage}
+              onError={onError}
+            />
+          )}
+        </div>
       )}
-      {/* Until plans are built. */}
-      {doc.type === 'plan' && <p className={styles.message}>This page is not built yet.</p>}
 
       {moving && (
         <MoveDialog
@@ -99,7 +108,7 @@ function DocPage({
           onClose={() => setMoving(false)}
         />
       )}
-    </div>
+    </>
   )
 }
 
