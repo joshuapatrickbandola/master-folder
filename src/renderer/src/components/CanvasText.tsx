@@ -3,6 +3,7 @@ import type { Extensions, JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { NodeToolbar, Position } from '@xyflow/react'
 import { canRead, canvasExtensions, CANVAS_TEXT_SIZE } from '../lib/editorExtensions'
+import { focusWhenVisible } from '../lib/focusWhenVisible'
 import styles from './CanvasText.module.css'
 import TextToolbar from './TextToolbar'
 
@@ -55,16 +56,9 @@ function Editor({
 
   useEffect(() => {
     editor.setEditable(isTyping, false)
-    if (!isTyping) return
+    if (!isTyping) return undefined
     editor.commands.setTextSelection(editor.state.doc.content.size)
-    // The canvas hides a new item until it has measured it, and hidden text cannot get
-    // the cursor. The wait also lets React finish mounting, which moves the text and
-    // would take the cursor away again.
-    let frame = requestAnimationFrame(function focus() {
-      if (getComputedStyle(editor.view.dom).visibility === 'visible') editor.view.focus()
-      else frame = requestAnimationFrame(focus)
-    })
-    return () => cancelAnimationFrame(frame)
+    return focusWhenVisible(editor.view.dom)
   }, [editor, isTyping])
 
   return (

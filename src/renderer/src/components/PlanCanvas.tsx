@@ -26,6 +26,7 @@ import {
 } from '../lib/planCanvas'
 import AddMenu from './AddMenu'
 import ColorDots from './ColorDots'
+import CommentNode from './CommentNode'
 import Connector from './Connector'
 import styles from './PlanCanvas.module.css'
 import NotepadNode from './NotepadNode'
@@ -49,7 +50,7 @@ interface PlanCanvasProps {
 const HEADER_WIDTH = 712
 const MIN_MARGIN = 48
 
-const NODE_TYPES = { shape: ShapeNode, notepad: NotepadNode, text: TextNode }
+const NODE_TYPES = { shape: ShapeNode, notepad: NotepadNode, text: TextNode, comment: CommentNode }
 const EDGE_TYPES = { default: Connector }
 const MIDDLE_BUTTON = [1]
 // Not every keyboard has a Delete key that is easy to reach.
@@ -97,7 +98,7 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
     if (!flow || !menu) return
     const { x, y } = flow.screenToFlowPosition(menu)
     const added = toCanvasNode(newPlanNode(item, { x: Math.round(x), y: Math.round(y) }))
-    if (added.type === 'notepad' || added.type === 'text') added.data.isNew = true
+    if (added.type !== 'shape') added.data.isNew = true
     setNodes([...nodes.map((node) => ({ ...node, selected: false })), { ...added, selected: true }])
   }
 

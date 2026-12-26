@@ -142,6 +142,14 @@ function AddMenu({ x, y, color, onColorChange, onAdd, onClose }: AddMenuProps): 
         >
           Text
         </button>
+        <button
+          type="button"
+          role="menuitem"
+          className={styles.button}
+          onClick={() => add({ kind: 'comment' })}
+        >
+          Comment
+        </button>
       </div>
 
       {showsShapes && (
