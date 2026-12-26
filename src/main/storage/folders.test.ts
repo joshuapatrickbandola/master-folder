@@ -109,6 +109,27 @@ describe('scanFolders', () => {
   })
 })
 
+describe('documents with the same title', () => {
+  const titles = async (): Promise<string[]> =>
+    (await scanFolders(data))[0].docs.map(({ title }) => title).sort()
+
+  it('get the number of their file name', async () => {
+    for (let i = 0; i < 3; i++) await createDoc(data, 'todo', 'To do')
+    expect(await titles()).toEqual(['Untitled', 'Untitled (2)', 'Untitled (3)'])
+  })
+
+  it('keep a title that ends in a number, and names given in File Explorer', async () => {
+    const { path, doc } = await createDoc(data, 'todo', 'To do')
+    const named = await saveDoc(data, path, { ...doc, title: 'Week: 1 (2)' })
+    expect(await titles()).toEqual(['Week: 1 (2)'])
+    const other = await createDoc(data, 'todo', 'To do')
+    await saveDoc(data, other.path, { ...other.doc, title: 'week: 1 (2)' })
+    expect(await titles()).toEqual(['Week: 1 (2)', 'week: 1 (2) (2)'])
+    await rename(join(data, named.path), join(data, 'To do', 'Other (7).todo.json'))
+    expect(await titles()).toEqual(['Week: 1 (2)', 'week: 1 (2) (2)'])
+  })
+})
+
 describe('documents copied in File Explorer', () => {
   // Copies like File Explorer: the copy keeps the edit time but is created now.
   async function copyLater(from: string, to: string): Promise<void> {

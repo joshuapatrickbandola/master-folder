@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { DEFAULT_TITLE } from '../../../shared/types'
 import { focusWhenVisible } from '../lib/focusWhenVisible'
 import styles from './DocHeader.module.css'
 import Icon from './Icon'
@@ -6,8 +7,6 @@ import Icon from './Icon'
 interface DocHeaderProps {
   title: string
   subtitle: string
-  /** ISO 8601. An empty title falls back to this date. */
-  createdAt: string
   /** The folder that holds the document, such as "To do/MATA 2627". */
   folder: string
   /** Puts the cursor in the title when the page opens. */
@@ -21,7 +20,6 @@ interface DocHeaderProps {
 function DocHeader({
   title,
   subtitle,
-  createdAt,
   folder,
   hasCursor,
   onEdit,
@@ -29,12 +27,11 @@ function DocHeader({
 }: DocHeaderProps): React.JSX.Element {
   const titleField = useRef<HTMLTextAreaElement>(null)
   const subtitleField = useRef<HTMLTextAreaElement>(null)
-  const date = dateTitle(new Date(createdAt))
   const folderPath = folder.split('/').join(' / ')
 
   useEffect(() => {
     if (!hasCursor || !titleField.current) return
-    // Typing replaces the date.
+    // Typing replaces the default title.
     titleField.current.select()
     return focusWhenVisible(titleField.current)
   }, [hasCursor])
@@ -46,11 +43,11 @@ function DocHeader({
         className={styles.title}
         rows={1}
         aria-label="Title"
-        placeholder={date}
+        placeholder={DEFAULT_TITLE}
         spellCheck={false}
         value={title}
         onChange={(event) => onEdit({ title: oneLine(event.target.value) })}
-        onBlur={() => title.trim() === '' && onEdit({ title: date })}
+        onBlur={() => title.trim() === '' && onEdit({ title: DEFAULT_TITLE })}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return
           event.preventDefault()
@@ -87,13 +84,6 @@ function DocHeader({
 /** Pasted text can hold line breaks, which a title and subtitle cannot. */
 function oneLine(text: string): string {
   return text.replace(/\s*[\r\n]+\s*/g, ' ')
-}
-
-/** MM-DD-YYYY, the same as the storage code uses for new documents. */
-function dateTitle(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${month}-${day}-${date.getFullYear()}`
 }
 
 export default DocHeader

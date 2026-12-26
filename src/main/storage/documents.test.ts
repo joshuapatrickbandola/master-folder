@@ -3,7 +3,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DocType, TodoDoc } from '../../shared/types'
-import { createDoc, dateTitle, oneAtATime, readDoc, saveDoc } from './documents'
+import { createDoc, oneAtATime, readDoc, saveDoc } from './documents'
 import { UnreadableFileError } from './files'
 import { UnsafePathError } from './paths'
 
@@ -27,34 +27,29 @@ async function newTodo(folder = 'To do'): Promise<{ path: string; doc: TodoDoc }
   return { path, doc: doc as TodoDoc }
 }
 
-it('writes dates as MM-DD-YYYY in local time', () => {
-  expect(dateTitle(new Date(2026, 11, 5, 0, 1))).toBe('12-05-2026')
-  expect(dateTitle(new Date(2026, 11, 5, 23, 59))).toBe('12-05-2026')
-})
-
 describe('createDoc', () => {
   it.each<[DocType, string, string, object]>([
-    ['todo', 'To do', '01-27-2027.todo.json', { items: [{ text: '', notes: '', done: false }] }],
-    ['journal', 'Journal', '01-27-2027.journal.json', { content: null }],
-    ['lecture', 'Lectures', '01-27-2027.lecture.json', { content: null }],
-    ['plan', 'Plans', '01-27-2027.plan.json', { nodes: [], edges: [] }]
+    ['todo', 'To do', 'Untitled.todo.json', { items: [{ text: '', notes: '', done: false }] }],
+    ['journal', 'Journal', 'Untitled.journal.json', { content: null }],
+    ['lecture', 'Lectures', 'Untitled.lecture.json', { content: null }],
+    ['plan', 'Plans', 'Untitled.plan.json', { nodes: [], edges: [] }]
   ])('creates a %s that opens again', async (type, folder, fileName, contents) => {
     const { path, doc } = await createDoc(data, type, folder, JAN_27)
     expect(path).toBe(`${folder}/${fileName}`)
-    expect(doc).toMatchObject({ type, title: '01-27-2027', subtitle: '', ...contents })
+    expect(doc).toMatchObject({ type, title: 'Untitled', subtitle: '', ...contents })
     expect(await readDoc(data, path)).toEqual(doc)
   })
 
   it('creates documents in nested folders', async () => {
-    expect((await newTodo('To do/MATA 2627')).path).toBe('To do/MATA 2627/01-27-2027.todo.json')
+    expect((await newTodo('To do/MATA 2627')).path).toBe('To do/MATA 2627/Untitled.todo.json')
   })
 
   it('gives documents made at the same moment their own names and ids', async () => {
     const made = await Promise.all([newTodo(), newTodo(), newTodo()])
     expect(made.map(({ path }) => path)).toEqual([
-      'To do/01-27-2027.todo.json',
-      'To do/01-27-2027 (2).todo.json',
-      'To do/01-27-2027 (3).todo.json'
+      'To do/Untitled.todo.json',
+      'To do/Untitled (2).todo.json',
+      'To do/Untitled (3).todo.json'
     ])
     expect(new Set(made.map(({ doc }) => doc.id)).size).toBe(3)
   })
@@ -101,12 +96,12 @@ describe('saveDoc', () => {
     expect(await readdir(join(data, 'To do'))).toContain('Notes.todo.json')
   })
 
-  it('goes back to the creation date when the title is empty', async () => {
+  it('goes back to Untitled when the title is empty', async () => {
     const { path, doc } = await newTodo()
     const named = await saveDoc(data, path, { ...doc, title: 'Notes' })
     const cleared = await saveDoc(data, named.path, { ...named.doc, title: '  ' }, JAN_28)
-    expect(cleared.doc.title).toBe('01-27-2027')
-    expect(cleared.path).toBe('To do/01-27-2027.todo.json')
+    expect(cleared.doc.title).toBe('Untitled')
+    expect(cleared.path).toBe('To do/Untitled.todo.json')
   })
 
   it('keeps a name given in File Explorer when only the contents change', async () => {

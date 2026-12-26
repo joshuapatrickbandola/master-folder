@@ -3,7 +3,7 @@
 import { randomUUID } from 'crypto'
 import { readdir } from 'fs/promises'
 import { join } from 'path'
-import { ROOT_FOLDERS, type Doc, type DocType } from '../../shared/types'
+import { DEFAULT_TITLE, ROOT_FOLDERS, type Doc, type DocType } from '../../shared/types'
 import { readJson, renameWithRetry, UnreadableFileError, writeJson } from './files'
 import { docExtension, docTypeOf, resolveInside, safeName, uniqueName } from './paths'
 
@@ -24,7 +24,7 @@ export function oneAtATime<T>(change: () => Promise<T>): Promise<T> {
   return current
 }
 
-/** Creates a document titled with today's date in a folder of its own type. */
+/** Creates an untitled document in a folder of its own type. */
 export function createDoc(
   dataFolder: string,
   type: DocType,
@@ -79,7 +79,7 @@ export function saveDoc(
       type: saved.type,
       createdAt: saved.createdAt,
       updatedAt: now.toISOString(),
-      title: edited.title.trim() ? edited.title : dateTitle(new Date(saved.createdAt))
+      title: edited.title.trim() ? edited.title : DEFAULT_TITLE
     }
     if (!isDoc(next)) throw new Error(`The new contents of "${path}" are not valid`)
 
@@ -89,18 +89,11 @@ export function saveDoc(
   })
 }
 
-/** Today's date as MM-DD-YYYY, in the computer's time zone. */
-export function dateTitle(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${month}-${day}-${date.getFullYear()}`
-}
-
 function newDoc(type: DocType, now: Date): Doc {
   const base = {
     schemaVersion: 1 as const,
     id: randomUUID(),
-    title: dateTitle(now),
+    title: DEFAULT_TITLE,
     subtitle: '',
     createdAt: now.toISOString(),
     updatedAt: now.toISOString()
@@ -125,7 +118,7 @@ async function renameToTitle(dataFolder: string, path: string, doc: Doc): Promis
   const others = (await readdir(fullFolder)).filter(
     (name) => name.toLowerCase() !== oldName.toLowerCase()
   )
-  const wanted = safeName(doc.title, dateTitle(new Date(doc.createdAt)))
+  const wanted = safeName(doc.title, DEFAULT_TITLE)
   const newName = uniqueName(wanted, docExtension(doc.type), others)
   if (newName === oldName) return path
 

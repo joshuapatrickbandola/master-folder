@@ -3,7 +3,13 @@
 import { randomUUID } from 'crypto'
 import { mkdir, readdir, stat } from 'fs/promises'
 import { join } from 'path'
-import { ROOT_FOLDERS, type DocSummary, type FolderNode } from '../../shared/types'
+import {
+  DEFAULT_TITLE,
+  ROOT_FOLDERS,
+  type DocSummary,
+  type DocType,
+  type FolderNode
+} from '../../shared/types'
 import { oneAtATime, readDoc } from './documents'
 import { renameWithRetry, writeJson } from './files'
 import { docExtension, docTypeOf, isRootFolder, resolveInside, safeName, uniqueName } from './paths'
@@ -146,7 +152,15 @@ async function scanFolder(dataFolder: string, path: string, name: string): Promi
 
 async function summarise(dataFolder: string, path: string): Promise<DocSummary> {
   const { id, type, title, updatedAt } = await readDoc(dataFolder, path)
-  return { id, type, title, path, updatedAt }
+  return { id, type, title: title + copyNumber(path, title, type), path, updatedAt }
+}
+
+/** The " (2)" that a file name got because another document has the same title. */
+function copyNumber(path: string, title: string, type: DocType): string {
+  const name = path.slice(path.lastIndexOf('/') + 1, -docExtension(type).length)
+  const wanted = safeName(title, DEFAULT_TITLE)
+  const rest = name.toLowerCase().startsWith(wanted.toLowerCase()) ? name.slice(wanted.length) : ''
+  return /^ \(\d+\)$/.test(rest) ? rest : ''
 }
 
 /** Gives documents that share an id with another document a new one. */

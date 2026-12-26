@@ -74,7 +74,6 @@ function DocPage({
       hasCursor={isNew && doc.type === 'plan'}
       title={doc.title}
       subtitle={doc.subtitle}
-      createdAt={doc.createdAt}
       folder={path.slice(0, path.lastIndexOf('/'))}
       onEdit={edit}
       onMove={() => setMoving(true)}
