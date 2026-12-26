@@ -24,3 +24,13 @@
 .hint {
   color: var(--bblack-5);
 }
+
+/* The link to the makers of the canvas, away from the rounded corner of the page. */
+.canvas :global(.react-flow__attribution) {
+  margin: 0 10px 8px 0;
+  background: none;
+}
+
+.canvas :global(.react-flow__attribution a) {
+  color: var(--bblack-4);
+}
