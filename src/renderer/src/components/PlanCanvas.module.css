@@ -1,0 +1,22 @@
+/* The canvas of a plan fills the page. Its size sets the width of the header. */
+.canvas {
+  container-type: size;
+  height: 100%;
+}
+
+/* Moves with the canvas, below its items. The same width as other documents. */
+.header {
+  position: absolute;
+  z-index: -1;
+  width: min(712px, 100cqw - 96px);
+}
+
+/* The canvas turns these off for everything on it. */
+.header > header {
+  pointer-events: all;
+  user-select: text;
+}
+
+.hint {
+  color: var(--bblack-5);
+}
