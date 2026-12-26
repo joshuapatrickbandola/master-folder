@@ -12,13 +12,15 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { OUTPUT, REPO } from './demo-data.mjs'
 
 const WIDTH = 3840
 const HEIGHT = 2160
 const CRF = 12
 const SECONDS = { shortest: 8, longest: 20 }
+// How long two parts of a clip fade into each other.
+const FADE_FRAMES = 18
 const CLIPS = join(dirname(fileURLToPath(import.meta.url)), 'clips')
 
 // For the checks, every frame is made this small and grey.
@@ -36,12 +38,15 @@ const ffmpeg = await findTool('ffmpeg')
 const ffprobe = await findTool('ffprobe')
 
 let failures = 0
-for (const name of wanted.length > 0 ? wanted : all) {
+const clips = await Promise.all((wanted.length > 0 ? wanted : all).map(loadClip))
+// One by one, because more at the same time is not faster. A clip with parts is made from the
+// frames of others, so it comes after them.
+for (const clip of clips.toSorted((a, b) => Boolean(a.parts) - Boolean(b.parts))) {
   try {
-    await render(name)
+    await render(clip)
   } catch (error) {
     failures += 1
-    console.error(`${name}: FAILED. ${error.message}`)
+    console.error(`${clip.name}: FAILED. ${error.message}`)
   }
 }
 process.exitCode = failures > 0 ? 1 : 0
@@ -51,42 +56,103 @@ function stop(message) {
   process.exit(1)
 }
 
-async function render(name) {
-  if (!encodeOnly) {
+async function loadClip(name) {
+  const { default: clip } = await import(pathToFileURL(join(CLIPS, `${name}.mjs`)))
+  return { name, parts: clip.parts, seconds: clip.seconds ?? SECONDS }
+}
+
+async function render({ name, parts, seconds: allowed }) {
+  if (!encodeOnly && !parts) {
     const electron = createRequire(import.meta.url)('electron')
     const recorder = join(REPO, 'tools', 'showcase', 'recorder.mjs')
-    await run(electron, [recorder, join(CLIPS, `${name}.mjs`)])
+    const record = () => run(electron, [recorder, join(CLIPS, `${name}.mjs`)])
+    // The graphics card can fail for a moment, so a clip gets a second chance.
+    await record().catch((error) => {
+      console.error(`${name}: trying again. ${error.message}`)
+      return record()
+    })
   }
-  const frames = join(OUTPUT, 'frames', name)
-  const { fps, frames: count, clicks } = JSON.parse(await readFile(join(frames, 'clip.json')))
-
   const video = join(OUTPUT, `${name}.mp4`)
   const unfinished = join(OUTPUT, `${name}.unfinished.mp4`)
-  await encode(join(frames, '%05d.png'), fps, unfinished)
-  const seconds = await checkFormat(unfinished, fps, count)
+  const { fps, count, looks, input, filter } = parts ? await joined(parts) : await recorded(name)
+
+  await encode(input, filter, unfinished)
+  const seconds = await checkFormat(unfinished, fps, count, allowed)
   await checkPictures(unfinished, count)
-  await savePictures(name, unfinished, count, clicks)
+  await savePictures(name, unfinished, count, looks)
   await rm(video, { force: true })
   await rename(unfinished, video)
   console.log(`${name}: ${seconds.toFixed(2)} s, ${WIDTH} x ${HEIGHT}, ${fps} fps, ${video}`)
 }
 
-function encode(pictures, fps, video) {
+async function readClipInfo(name) {
+  return JSON.parse(await readFile(join(OUTPUT, 'frames', name, 'clip.json'), 'utf8'))
+}
+
+function framesFrom(name, fps, first = 1) {
+  const pictures = join(OUTPUT, 'frames', name, '%05d.png')
+  return ['-framerate', String(fps), '-start_number', String(first), '-i', pictures]
+}
+
+/** A clip as it was recorded. */
+async function recorded(name) {
+  const { fps, frames: count, clicks } = await readClipInfo(name)
+  // A little after each click, when its effect shows.
+  const looks = clicks.map(({ frame }) => Math.min(count, frame + 8))
+  return { fps, count, looks, input: framesFrom(name, fps), filter: '[0]null[all]' }
+}
+
+/** Parts of other clips, given in seconds, that fade into each other. */
+async function joined(parts) {
+  const input = []
+  const steps = []
+  const looks = []
+  let fps
+  let count = 0
+  for (const [index, { clip, from, to, still = 0 }] of parts.entries()) {
+    const info = await readClipInfo(clip)
+    fps = info.fps
+    const first = Math.round(from * fps) + 1
+    const last = Math.min(info.frames, Math.round(to * fps))
+    // The first picture can stay a little longer.
+    const extra = Math.round(still * fps)
+    const length = last - first + 1 + extra
+    if (length <= FADE_FRAMES * 2) throw new Error(`The part of ${clip} is too short`)
+    input.push(...framesFrom(clip, fps, first))
+    steps.push(
+      `[${index}]trim=end_frame=${length - extra},setpts=PTS-STARTPTS,` +
+        `tpad=start=${extra}:start_mode=clone,format=gbrp[part${index}]`
+    )
+    if (index > 0) {
+      count -= FADE_FRAMES
+      const fade = `duration=${FADE_FRAMES / fps}:offset=${count / fps}`
+      const before = index === 1 ? 'part0' : `joined${index - 1}`
+      steps.push(`[${before}][part${index}]xfade=transition=fade:${fade}[joined${index}]`)
+    }
+    looks.push(count + Math.round(length / 2))
+    count += length
+  }
+  steps.push(`[joined${parts.length - 1}]null[all]`)
+  return { fps, count, looks, input, filter: steps.join(';') }
+}
+
+/** The filter has to end in a picture called "all". */
+function encode(input, filter, video) {
+  const color = [
+    'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int',
+    'format=yuv420p',
+    'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv'
+  ].join()
   return run(ffmpeg, [
-    ...['-v', 'error', '-y', '-framerate', String(fps), '-i', pictures],
-    '-vf',
-    [
-      'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int',
-      'format=yuv420p',
-      'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv'
-    ].join(),
+    ...['-v', 'error', '-y', ...input],
+    ...['-filter_complex', `${filter};[all]${color}[video]`, '-map', '[video]'],
     ...['-c:v', 'libx264', '-preset', 'slow', '-crf', String(CRF), '-an'],
     ...['-movflags', '+faststart', video]
   ])
 }
 
 /** Returns the length in seconds. */
-async function checkFormat(video, fps, count) {
+async function checkFormat(video, fps, count, allowed) {
   const output = await run(ffprobe, [
     ...['-v', 'error', '-count_packets', '-show_streams', '-of', 'json', video]
   ])
@@ -109,7 +175,7 @@ async function checkFormat(video, fps, count) {
     if (stream[key] !== value) throw new Error(`${key} is ${stream[key]} instead of ${value}`)
   }
   const seconds = count / fps
-  if (seconds < SECONDS.shortest || seconds > SECONDS.longest) {
+  if (seconds < allowed.shortest || seconds > allowed.longest) {
     throw new Error(`It is ${seconds.toFixed(2)} s long`)
   }
   return seconds
@@ -150,13 +216,11 @@ function changed(one, other) {
 }
 
 /** Taken from the finished video, to see what viewers see. */
-async function savePictures(name, video, count, clicks) {
+async function savePictures(name, video, count, looks) {
   const folder = join(OUTPUT, 'checks', name)
   await rm(folder, { recursive: true, force: true })
   await mkdir(folder, { recursive: true })
-  // A little after each click, when its effect shows.
-  const afterClicks = clicks.map(({ frame }) => Math.min(count, frame + 8))
-  const numbers = [...new Set([1, Math.ceil(count / 2), count, ...afterClicks])]
+  const numbers = [...new Set([1, Math.ceil(count / 2), count, ...looks])]
   await run(ffmpeg, [
     ...['-v', 'error', '-i', video],
     ...['-vf', `select='${numbers.map((number) => `eq(n,${number - 1})`).join('+')}'`],

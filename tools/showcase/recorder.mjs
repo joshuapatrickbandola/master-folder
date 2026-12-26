@@ -106,6 +106,9 @@ function openWindow() {
   // A window that is out of sight has to keep drawing.
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
   app.commandLine.appendSwitch('disable-renderer-backgrounding')
+  // The real scale, not a simulated one: with that, Chromium sometimes puts the mouse in the
+  // wrong place while it takes a picture, and the wrong button lights up.
+  app.commandLine.appendSwitch('force-device-scale-factor', String(SCALE))
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
   return new Promise((done, failed) => {
@@ -160,7 +163,8 @@ async function connect({ webContents }) {
   await send('Emulation.setDeviceMetricsOverride', {
     width: WIDTH,
     height: HEIGHT,
-    deviceScaleFactor: SCALE,
+    // Keeps the real one.
+    deviceScaleFactor: 0,
     mobile: false
   })
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${pageClock})(${START})` })
@@ -303,6 +307,7 @@ function createStage(page, frameFolder) {
     if (page.problems.length > 0) throw new Error(page.problems.join('\n'))
     if (!isRecording) return
 
+    await followMouse()
     await page.run('(state) => { showcaseOverlay.frame(state) }', {
       time: clipTime - firstTime,
       x: mouse.x,
@@ -315,11 +320,36 @@ function createStage(page, frameFolder) {
       format: 'png',
       optimizeForSpeed: true
     })
+    if (!(await isHoverRight())) throw new Error('The picture shows the mouse in another place')
     await lastWrite
     const name = `${String(frameCount).padStart(5, '0')}.png`
     lastWrite = writeFile(join(frameFolder, name), Buffer.from(data, 'base64'))
     // Reported by the next frame, which waits for it.
     lastWrite.catch(() => {})
+  }
+
+  /** When a page changes under a still mouse, what is under it has to light up too. */
+  async function followMouse() {
+    for (let tries = 0; tries < 10; tries += 1) {
+      if (await isHoverRight()) return
+      await sendMouse('mouseMoved')
+      await settle()
+    }
+    throw new Error('The page does not follow the mouse')
+  }
+
+  /** While a button is down, the page keeps to what was pressed. */
+  async function isHoverRight() {
+    if (mouse.button !== 'none') return true
+    return page.run(
+      `(x, y) => {
+        const control = (element) => element?.closest('button, a, textarea, input') ?? null
+        const hovered = [...document.querySelectorAll(':hover')].at(-1)
+        return control(hovered) === control(document.elementFromPoint(x, y))
+      }`,
+      mouse.x,
+      mouse.y
+    )
   }
 
   /** An answer can lead to another request, so this ends only when none are left. */
@@ -354,10 +384,13 @@ function createStage(page, frameFolder) {
     const { shortest, longest, perPixel } = MOVE_MS
     const ms = Math.min(longest, shortest + distance * perPixel)
     const bend = (random() < 0.5 ? -1 : 1) * (0.05 + random() * 0.05)
-    const middle = {
+    const middleFor = (bend) => ({
       x: (from.x + to.x) / 2 - (to.y - from.y) * bend,
       y: (from.y + to.y) / 2 + (to.x - from.x) * bend
-    }
+    })
+    // Next to an edge, only a curve to the other side stays inside the window.
+    const isInside = ({ x, y }) => x > 0 && y > 0 && x < WIDTH && y < HEIGHT
+    const middle = isInside(middleFor(bend)) ? middleFor(bend) : middleFor(-bend)
     const count = Math.round(ms / FRAME_MS)
     for (let i = 1; i <= count; i += 1) {
       const t = i / count
