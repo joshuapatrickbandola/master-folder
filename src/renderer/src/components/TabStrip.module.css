@@ -1,0 +1,110 @@
+/* The strip of tabs, and the white surface below it that holds the page. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bwhite-2);
+}
+
+/* Scrolls sideways when the tabs do not fit. */
+.strip {
+  display: flex;
+  flex: none;
+  height: 42px;
+  padding-right: 9px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.surface {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--bwhite-1);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 18px;
+  color: var(--bblack-3);
+}
+
+/* Keeps the tabs on the right while they fit. */
+.tab:first-child {
+  margin-left: auto;
+}
+
+.tab:hover {
+  color: var(--bblack-1);
+}
+
+.label {
+  width: 177px;
+  height: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: flex;
+  margin-right: 9px;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.close:hover {
+  background: var(--bwhite-2);
+}
+
+.active {
+  padding: 0 20px 0 16px;
+  border-radius: 14px 14px 0 0;
+  background: var(--bwhite-1);
+}
+
+/* The rounded inner corners where the active tab joins the surface. */
+.active::before,
+.active::after {
+  position: absolute;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  content: '';
+}
+
+.active::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent 13.5px, var(--bwhite-1) 14px);
+}
+
+.active::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent 13.5px, var(--bwhite-1) 14px);
+}
+
+/* The last tab reaches the edge of the window, where it needs no inner corner. */
+.active:last-child {
+  margin-right: -9px;
+  padding-right: 30px;
+}
+
+.active:last-child::after {
+  content: none;
+}
+
+.strip:has(> .active:last-child) + .surface {
+  border-top-right-radius: 0;
+}
+
+.label:focus-visible,
+.close:focus-visible {
+  outline: 1px solid var(--bblack-4);
+  outline-offset: -2px;
+}
