@@ -82,7 +82,8 @@ async function replaceFile(path: string, text: string): Promise<void> {
   }
 }
 
-async function renameWithRetry(from: string, to: string): Promise<void> {
+/** Renames a file or folder, waiting briefly if another program is holding it. */
+export async function renameWithRetry(from: string, to: string): Promise<void> {
   for (const delay of RETRY_DELAYS_MS) {
     try {
       return await rename(from, to)
