@@ -1,0 +1,113 @@
+.sidebar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 256px;
+  height: 100%;
+  padding: 24px 0;
+  background: var(--bwhite-1);
+  box-shadow: var(--shadow-card);
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 24px;
+}
+
+.home {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 6px;
+  text-align: left;
+}
+
+.appName {
+  display: block;
+  font: var(--type-card-title);
+  margin-bottom: -3px;
+  line-height: 24px;
+}
+
+.credit {
+  display: block;
+  color: var(--bblack-3);
+  font: var(--type-credit);
+  line-height: 12px;
+}
+
+/* Only this part scrolls, so the header and footer stay visible in a short window.
+   The 6px scrollbar has its own space, which with 18px makes the usual 24px. */
+.sections {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 0;
+  padding: 24px 18px 0 24px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+
+.sections::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sections::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: transparent;
+}
+
+.sections:hover::-webkit-scrollbar-thumb {
+  background: var(--bblack-5);
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 24px;
+}
+
+.iconButton {
+  position: relative;
+  display: flex;
+  border-radius: 4px;
+}
+
+/* Makes the small icons easier to click without moving them. */
+.iconButton::after {
+  position: absolute;
+  inset: -8px -2px;
+  content: '';
+}
+
+.iconButton:disabled {
+  cursor: default;
+}
+
+.home:focus-visible,
+.iconButton:focus-visible {
+  outline: 1px solid var(--bblack-4);
+  outline-offset: 2px;
+}
+
+/* Shown in place of the sidebar when it is collapsed, where its button was. */
+.reopen {
+  position: absolute;
+  top: 33px;
+  left: 24px;
+  z-index: 1;
+}
+
+.reopen svg {
+  transform: scaleX(-1);
+}
