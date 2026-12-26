@@ -1,0 +1,51 @@
+/* In the 1440 x 1024 design this block starts at x 535, y 185, which is 43px less
+   on the left than on the right. It moves up in shorter windows. */
+.home {
+  width: 626px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: min(185px, 18.07vh) 43px 48px 0;
+}
+
+.headline {
+  margin-bottom: 40px;
+  font: var(--type-headline);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, 275px);
+  gap: 41px 33px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 196px;
+  padding: 41px 23px 0;
+  border-radius: 18px;
+  background: var(--bwhite-1);
+  box-shadow: var(--shadow-card);
+}
+
+.card:hover {
+  background: var(--bwhite-2);
+}
+
+.card:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
+
+.title {
+  margin: 11px 0;
+  font: var(--type-card-title);
+  line-height: 24px;
+}
+
+.text {
+  align-self: stretch;
+  font: var(--type-small);
+  line-height: 14px;
+  text-align: left;
+}
