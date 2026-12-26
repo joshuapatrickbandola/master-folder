@@ -6,7 +6,7 @@
   height: 29px;
   padding: 0 7px;
   border-radius: 4px;
-  background: var(--bwhite-1);
+  background: var(--raised);
   box-shadow: var(--shadow-card);
 }
 
@@ -33,9 +33,16 @@
   border-radius: 50%;
 }
 
+/* Without this, dark grey cannot be seen on the dark row. */
+@media (prefers-color-scheme: dark) {
+  .dot {
+    box-shadow: 0 0 0 1px var(--bblack-4);
+  }
+}
+
 /* A ring around the current color, with a gap so it also shows around dark grey. */
 .color[aria-checked='true'] .dot {
   box-shadow:
-    0 0 0 1.5px var(--bwhite-1),
+    0 0 0 1.5px var(--raised),
     0 0 0 2.5px var(--bblack-2);
 }

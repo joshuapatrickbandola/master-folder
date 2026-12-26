@@ -1,5 +1,5 @@
 // Answers requests from the page. The storage code checks every path it is given.
-import { ipcMain, shell } from 'electron'
+import { ipcMain, nativeTheme, shell } from 'electron'
 import { API_METHODS, apiChannel, type Api, type MovedItem } from '../shared/api'
 import { imageUrl } from './imageProtocol'
 import { createDoc, readDoc, saveDoc } from './storage/documents'
@@ -33,7 +33,11 @@ export function registerApi(dataFolder: string): void {
     deleteItem: (path) => deleteItem(dataFolder, path, (fullPath) => shell.trashItem(fullPath)),
 
     readState: () => readState(dataFolder),
-    writeState: (state) => writeState(dataFolder, state)
+    writeState: (state) => {
+      // The page and the title bar both follow this.
+      nativeTheme.themeSource = state.theme
+      return writeState(dataFolder, state)
+    }
   }
 
   for (const method of API_METHODS) {

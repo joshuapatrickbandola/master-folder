@@ -22,7 +22,7 @@
 
 .content mark {
   background: var(--accent-yellow);
-  color: inherit;
+  color: var(--ink);
 }
 
 .typing {
@@ -31,6 +31,6 @@
 }
 
 .message {
-  color: var(--bblack-3);
+  opacity: 0.7;
   font: var(--type-small);
 }

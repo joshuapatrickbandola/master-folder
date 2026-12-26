@@ -6,7 +6,7 @@
   height: 29px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--bwhite-1);
+  background: var(--raised);
   box-shadow: var(--shadow-toolbar);
 }
 
@@ -29,7 +29,7 @@
 .button[aria-pressed='true'],
 .button[aria-expanded='true'],
 .option[aria-checked='true'] {
-  background: color-mix(in srgb, var(--bblack-1) 8%, var(--bwhite-1));
+  background: color-mix(in srgb, var(--bblack-1) 8%, var(--raised));
 }
 
 .button:focus-visible,
@@ -88,7 +88,7 @@
   gap: 2px;
   padding: 4px;
   border-radius: 9px;
-  background: var(--bwhite-1);
+  background: var(--raised);
   box-shadow: var(--shadow-toolbar);
   transform: translateX(-50%);
 }

@@ -1,8 +1,10 @@
 /* Design values from Figma. Use these instead of writing raw values in components. */
 :root {
   /* Colours */
-  --bwhite-1: #ffffff; /* page, sidebar, cards, toolbars */
+  --bwhite-1: #ffffff; /* page, sidebar, dialogs */
   --bwhite-2: #f9f9f9; /* tab strip, folder pill */
+  --card: #ffffff; /* home cards */
+  --raised: #ffffff; /* comments, menus and toolbars */
   --bblack-1: #111111; /* main text, icons */
   --bblack-2: #333333; /* folder icon front, connectors */
   --bblack-3: #555555; /* tab text, close icon */
@@ -11,6 +13,9 @@
   --accent-yellow: #f8ff3b; /* highlight dot */
   --notepad: #ffec9f; /* sticky note */
   --selection: #9fedff; /* selected shape outline */
+  --ink: #111111; /* text on yellow, grey and light blue, the same in dark mode */
+  --paper: #ffffff; /* text on dark grey shapes, the same in dark mode */
+  --backdrop: #11111114; /* behind a dialog */
 
   /* Shadows */
   --shadow-card: 3px 4px 12.5px #00000008; /* sidebar, home cards, plan menus */
@@ -34,4 +39,27 @@
   --type-credit: 300 12px/normal var(--font-family); /* made by hoxxvii */
   --type-tiny: 400 10px/normal var(--font-family); /* sidebar "more", comments */
   --type-section: 700 8px/normal var(--font-family); /* sidebar section labels, uppercase */
+}
+
+/* The main process decides which of the two is used, from the theme in the app state. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --bwhite-1: #1b1b1b;
+    --bwhite-2: #262626;
+    --card: #212121;
+    --raised: #303030;
+    --bblack-1: #f2f2f2;
+    --bblack-2: #cfcfcf;
+    --bblack-3: #b3b3b3;
+    --bblack-4: #868686;
+    --bblack-5: #5c5c5c;
+    --backdrop: #00000066;
+
+    --shadow-card: 3px 4px 12.5px #00000040;
+    --shadow-toolbar: 3px 4px 12.5px #00000059;
+    --shadow-notepad: 10px 10px 11px #00000040;
+    --shadow-comment: 4px 4px 25px #00000059;
+  }
 }

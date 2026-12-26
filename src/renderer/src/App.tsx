@@ -121,7 +121,9 @@ function App(): React.JSX.Element | null {
         pins={state?.pins ?? []}
         currentPath={doc?.path ?? folder?.path ?? null}
         collapsed={state?.sidebarCollapsed ?? false}
+        theme={state?.theme ?? 'light'}
         onToggle={() => updateState({ sidebarCollapsed: !state?.sidebarCollapsed })}
+        onThemeChange={(theme) => updateState({ theme })}
         onOpenHome={() => openView({ kind: 'home' })}
         onCreate={createDoc}
         onOpenFolder={(path) => openView({ kind: 'folder', path })}

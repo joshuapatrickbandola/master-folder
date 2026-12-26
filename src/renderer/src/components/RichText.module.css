@@ -33,7 +33,7 @@
 
 .content mark {
   background: var(--accent-yellow);
-  color: inherit;
+  color: var(--ink);
 }
 
 .content img {

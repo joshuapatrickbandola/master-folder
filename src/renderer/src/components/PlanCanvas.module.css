@@ -2,6 +2,7 @@
 /* The line that is being drawn looks like a finished one. */
 .canvas {
   --xy-connectionline-stroke: var(--bblack-2);
+  --xy-background-color: transparent;
 
   container-type: size;
   height: 100%;

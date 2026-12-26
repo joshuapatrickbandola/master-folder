@@ -31,7 +31,7 @@ function ShapeNode({ id, data, selected }: NodeProps<ShapeNodeType>): React.JSX.
   const [isTyping, setIsTyping] = useState(false)
   const { path, inset, side } = SHAPES[data.shape]
   const lineColor = data.color === BOX_COLOR ? 'var(--bblack-2)' : 'var(--selection)'
-  const textColor = data.color === DARK_COLOR ? 'var(--bwhite-1)' : 'var(--bblack-1)'
+  const textColor = data.color === DARK_COLOR ? 'var(--paper)' : 'var(--ink)'
 
   return (
     <>

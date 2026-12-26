@@ -14,7 +14,7 @@
 }
 
 .dialog::backdrop {
-  background: #11111114;
+  background: var(--backdrop);
 }
 
 .title {

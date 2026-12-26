@@ -18,7 +18,7 @@
   height: 26px;
   padding: 0 4px;
   border-radius: 4px;
-  background: var(--bwhite-1);
+  background: var(--raised);
   box-shadow: var(--shadow-card);
 }
 
@@ -56,7 +56,7 @@
 
 .button[aria-expanded='true'],
 .shape[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--bblack-1) 8%, var(--bwhite-1));
+  background: color-mix(in srgb, var(--bblack-1) 8%, var(--raised));
 }
 
 .button:focus-visible,

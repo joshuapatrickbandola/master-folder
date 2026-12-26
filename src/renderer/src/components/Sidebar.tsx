@@ -1,5 +1,6 @@
 import {
   ROOT_FOLDERS,
+  type AppState,
   type DocSummary,
   type DocType,
   type FolderNode,
@@ -32,7 +33,9 @@ interface SidebarProps {
   /** The path of the open document or folder, or null on Home. */
   currentPath: string | null
   collapsed: boolean
+  theme: AppState['theme']
   onToggle: () => void
+  onThemeChange: (theme: AppState['theme']) => void
   onOpenHome: () => void
   onCreate: (type: DocType) => void
   onOpenFolder: (path: string) => void
@@ -44,12 +47,17 @@ function Sidebar({
   pins,
   currentPath,
   collapsed,
+  theme,
   onToggle,
+  onThemeChange,
   onOpenHome,
   onCreate,
   onOpenFolder,
   onOpenDoc
 }: SidebarProps): React.JSX.Element {
+  const otherTheme = theme === 'dark' ? 'light' : 'dark'
+  const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
+
   if (collapsed) {
     return (
       <button
@@ -145,11 +153,17 @@ function Sidebar({
         ))}
       </div>
 
-      {/* These are switched on in Phase 9. */}
       <footer className={styles.footer}>
-        <button type="button" className={styles.iconButton} aria-label="Dark mode" disabled>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={themeLabel}
+          title={themeLabel}
+          onClick={() => onThemeChange(otherTheme)}
+        >
           <Icon name="dark-mode" />
         </button>
+        {/* These two are switched on in Phase 9b. */}
         <button type="button" className={styles.iconButton} aria-label="Info" disabled>
           <Icon name="info" />
         </button>

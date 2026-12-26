@@ -25,7 +25,7 @@
   height: 196px;
   padding: 41px 23px 0;
   border-radius: 18px;
-  background: var(--bwhite-1);
+  background: var(--card);
   box-shadow: var(--shadow-card);
 }
 
