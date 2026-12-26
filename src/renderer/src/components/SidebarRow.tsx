@@ -1,9 +1,11 @@
 import type { PathLabel } from '../lib/paths'
+import FolderIcon from './FolderIcon'
 import Icon, { type IconName } from './Icon'
 import styles from './SidebarRow.module.css'
 
 interface SidebarRowProps {
-  icon: IconName
+  /** A folder's own path, for the icon in its color. */
+  icon: IconName | { folder: string }
   /** Plain text, or a path with its parent folders shown in grey. */
   label: string | PathLabel
   /** True for the page that is open. */
@@ -24,7 +26,11 @@ function SidebarRow({ icon, label, current, onClick }: SidebarRowProps): React.J
       onClick={onClick}
     >
       <span className={styles.icon}>
-        <Icon name={icon} width={icon === 'folder' ? 13 : undefined} />
+        {typeof icon === 'string' ? (
+          <Icon name={icon} />
+        ) : (
+          <FolderIcon path={icon.folder} width={13} />
+        )}
       </span>
       {parents.length > 0 && (
         <span className={styles.parents}>{parents.map((parent) => `${parent} / `).join('')}</span>

@@ -3,7 +3,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AppState } from '../../shared/types'
-import { defaultState, movePinnedFolder, readState, writeState } from './state'
+import { defaultState, moveFolderState, readState, writeState } from './state'
 
 let data: string
 let appFolder: string
@@ -85,14 +85,14 @@ describe('readState and writeState', () => {
   })
 })
 
-describe('movePinnedFolder', () => {
+describe('moveFolderState', () => {
   it('updates the folder and folders inside it, and nothing else', () => {
     const paths = ['To do/A', 'To do/A/Inner', 'To do/AB', 'To do', 'Journal/A']
     const pins: AppState['pins'] = paths.map((path) => ({ kind: 'folder', path }))
     const state: AppState = { ...example, pins: [{ kind: 'doc', id: 'To do/A' }, ...pins] }
     const before = structuredClone(state)
 
-    expect(movePinnedFolder(state, 'To do/A', 'To do/B/New').pins).toEqual([
+    expect(moveFolderState(state, 'To do/A', 'To do/B/New').pins).toEqual([
       { kind: 'doc', id: 'To do/A' },
       { kind: 'folder', path: 'To do/B/New' },
       { kind: 'folder', path: 'To do/B/New/Inner' },
@@ -101,5 +101,13 @@ describe('movePinnedFolder', () => {
       { kind: 'folder', path: 'Journal/A' }
     ])
     expect(state).toEqual(before)
+    expect(moveFolderState(state, 'To do/A', 'To do/B')).not.toHaveProperty('folderColors')
+  })
+
+  it('updates the colors of the folder and folders inside it', () => {
+    const folderColors = { 'To do/A': '#ffb8d2', 'To do/A/In': '#b5ecb0', 'To do/AB': '#aaaaaa' }
+    expect(
+      moveFolderState({ ...example, folderColors }, 'to do/a', 'To do/C').folderColors
+    ).toEqual({ 'To do/C': '#ffb8d2', 'To do/C/In': '#b5ecb0', 'To do/AB': '#aaaaaa' })
   })
 })

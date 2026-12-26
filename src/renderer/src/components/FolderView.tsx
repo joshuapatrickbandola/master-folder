@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
 import { messageOf } from '../../../shared/messages'
-import { ROOT_FOLDERS, type DocType, type FolderNode, type Pin } from '../../../shared/types'
+import { ROOT_FOLDERS, type AppState, type DocType, type FolderNode } from '../../../shared/types'
+import { FOLDER_COLORS } from '../lib/colors'
+import { colorOf, withColor } from '../lib/folderColors'
 import { isPinned, itemName, itemPath, moveTargets, togglePin, type Item } from '../lib/items'
 import { deleteAndForget } from '../lib/useDocument'
 import ContextMenu, { type MenuEntry } from './ContextMenu'
@@ -22,12 +24,12 @@ interface FolderViewProps {
   tree: FolderNode[]
   /** The open folder, or null for the page that shows the root folders. */
   folder: FolderNode | null
-  /** Null if the pins could not be loaded, which turns pinning off. */
-  pins: Pin[] | null
+  /** Null if it could not be loaded, which turns pins and colors off. */
+  state: AppState | null
   onOpenFolder: (path: string | null) => void
   onOpen: (item: Item) => void
   onCreateDoc: (type: DocType, folder: string) => void
-  onPinsChange: (pins: Pin[]) => void
+  onStateChange: (changes: Pick<Partial<AppState>, 'pins' | 'folderColors'>) => void
   /** Reads the folders again after a change. */
   refresh: () => Promise<void>
   /** Shows a problem, or clears the last one for null. */
@@ -41,11 +43,11 @@ type OpenDialog =
 function FolderView({
   tree,
   folder,
-  pins,
+  state,
   onOpenFolder,
   onOpen,
   onCreateDoc,
-  onPinsChange,
+  onStateChange,
   refresh,
   onError
 }: FolderViewProps): React.JSX.Element {
@@ -73,11 +75,16 @@ function FolderView({
     }
   }
 
+  /** Takes over the new paths of pinned and colored folders after a rename or move. */
+  function keepPaths({ pins, folderColors }: AppState): void {
+    onStateChange({ pins, folderColors })
+  }
+
   function rename(item: Item, name: string): void {
     if (name === itemName(item)) return closeDialog()
     run(`"${itemName(item)}" could not be renamed.`, async () => {
       if (item.kind === 'folder') {
-        onPinsChange((await window.api.renameFolder(item.folder.path, name)).state.pins)
+        keepPaths((await window.api.renameFolder(item.folder.path, name)).state)
       } else {
         const doc = await window.api.readDoc(item.doc.path)
         await window.api.saveDoc(item.doc.path, { ...doc, title: name })
@@ -88,30 +95,41 @@ function FolderView({
   function move(item: Item, toFolder: string): void {
     run(`"${itemName(item)}" could not be moved.`, async () => {
       const { state } = await window.api.moveItem(itemPath(item), toFolder)
-      // Documents are pinned by id, so only a folder's pin changes.
-      if (item.kind === 'folder') onPinsChange(state.pins)
+      // Documents are pinned by id, so only a folder's path matters.
+      if (item.kind === 'folder') keepPaths(state)
     })
+  }
+
+  function colorEntry(path: string, { folderColors = {} }: AppState): MenuEntry {
+    return {
+      colors: FOLDER_COLORS,
+      color: colorOf(folderColors, path),
+      onChange: (color) => onStateChange({ folderColors: withColor(folderColors, path, color) })
+    }
   }
 
   function menuEntries(item: Item | null): MenuEntry[] {
     if (item) {
       const open: MenuEntry = { label: 'Open', onSelect: () => onOpen(item) }
-      // The four root folders are fixed.
-      if (!folder) return [open]
+      const colors: MenuEntry[] =
+        item.kind === 'folder' && state ? ['divider', colorEntry(item.folder.path, state)] : []
+      // The four root folders are fixed, apart from their color.
+      if (!folder) return [open, ...colors]
       return [
         open,
         { label: 'Rename', onSelect: () => setDialog({ kind: 'rename', item }) },
         { label: 'Move', onSelect: () => setDialog({ kind: 'move', item }) },
-        ...(pins
+        ...(state
           ? [
               {
-                label: isPinned(pins, item) ? 'Unpin' : 'Pin to sidebar',
-                onSelect: () => onPinsChange(togglePin(pins, item))
+                label: isPinned(state.pins, item) ? 'Unpin' : 'Pin to sidebar',
+                onSelect: () => onStateChange({ pins: togglePin(state.pins, item) })
               }
             ]
           : []),
         'divider',
-        { label: 'Delete', onSelect: () => setDialog({ kind: 'delete', item }) }
+        { label: 'Delete', onSelect: () => setDialog({ kind: 'delete', item }) },
+        ...colors
       ]
     }
 

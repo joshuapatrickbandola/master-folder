@@ -121,4 +121,6 @@ export interface AppState {
   activeTab: string | null
   theme: 'light' | 'dark'
   sidebarCollapsed: boolean
+  /** Colors such as "#ffb8d2" by folder path, for folders that have their own. */
+  folderColors?: Record<string, string>
 }

@@ -10,7 +10,7 @@ export interface OpenedDoc {
 
 export interface MovedItem {
   path: string
-  /** The app state with pinned folder paths updated. */
+  /** The app state with the paths of pinned and colored folders updated. */
   state: AppState
 }
 

@@ -9,6 +9,7 @@ import Message from './components/Message'
 import SettingsDialog from './components/SettingsDialog'
 import Sidebar from './components/Sidebar'
 import TabStrip from './components/TabStrip'
+import { FolderColorsContext } from './lib/folderColors'
 import { closeTab, nextTab, openTab, tabDocs, type Tabs } from './lib/tabs'
 import { findFolder } from './lib/tree'
 import { useSaveBeforeClosing } from './lib/useDocument'
@@ -17,6 +18,8 @@ import { useTabShortcuts } from './lib/useTabShortcuts'
 
 /** The page behind the tabs. A null path is the page with the root folders. */
 type View = { kind: 'home' } | { kind: 'folder'; path: string | null }
+
+const NO_COLORS = {}
 
 function App(): React.JSX.Element | null {
   const { tree, state, error, refresh, updateState } = useLibrary()
@@ -114,7 +117,7 @@ function App(): React.JSX.Element | null {
     <FolderView
       tree={tree ?? []}
       folder={folder}
-      pins={state?.pins ?? null}
+      state={state}
       onOpenFolder={(path) => openView({ kind: 'folder', path })}
       onOpen={(item) =>
         item.kind === 'folder'
@@ -122,7 +125,7 @@ function App(): React.JSX.Element | null {
           : openDoc(item.doc.id)
       }
       onCreateDoc={createDoc}
-      onPinsChange={(pins) => updateState({ pins })}
+      onStateChange={updateState}
       refresh={refresh}
       onError={setActionError}
     />
@@ -131,38 +134,40 @@ function App(): React.JSX.Element | null {
   )
 
   return (
-    <div className={styles.app}>
-      <Sidebar
-        tree={tree ?? []}
-        pins={state?.pins ?? []}
-        currentPath={doc?.path ?? folder?.path ?? null}
-        collapsed={state?.sidebarCollapsed ?? false}
-        theme={state?.theme ?? 'light'}
-        onToggle={() => updateState({ sidebarCollapsed: !state?.sidebarCollapsed })}
-        onThemeChange={(theme) => updateState({ theme })}
-        onOpenInfo={() => setOpenDialog('info')}
-        onOpenSettings={() => setOpenDialog('settings')}
-        onOpenHome={() => openView({ kind: 'home' })}
-        onCreate={createDoc}
-        onOpenFolder={(path) => openView({ kind: 'folder', path })}
-        onOpenDoc={({ id }) => openDoc(id)}
-      />
+    <FolderColorsContext value={state?.folderColors ?? NO_COLORS}>
+      <div className={styles.app}>
+        <Sidebar
+          tree={tree ?? []}
+          pins={state?.pins ?? []}
+          currentPath={doc?.path ?? folder?.path ?? null}
+          collapsed={state?.sidebarCollapsed ?? false}
+          theme={state?.theme ?? 'light'}
+          onToggle={() => updateState({ sidebarCollapsed: !state?.sidebarCollapsed })}
+          onThemeChange={(theme) => updateState({ theme })}
+          onOpenInfo={() => setOpenDialog('info')}
+          onOpenSettings={() => setOpenDialog('settings')}
+          onOpenHome={() => openView({ kind: 'home' })}
+          onCreate={createDoc}
+          onOpenFolder={(path) => openView({ kind: 'folder', path })}
+          onOpenDoc={({ id }) => openDoc(id)}
+        />
 
-      <main className={styles.page}>
-        {docs.length > 0 ? (
-          <TabStrip docs={docs} active={doc?.id ?? null} onSelect={openDoc} onClose={close}>
-            {page}
-          </TabStrip>
-        ) : (
-          page
-        )}
-      </main>
+        <main className={styles.page}>
+          {docs.length > 0 ? (
+            <TabStrip docs={docs} active={doc?.id ?? null} onSelect={openDoc} onClose={close}>
+              {page}
+            </TabStrip>
+          ) : (
+            page
+          )}
+        </main>
 
-      {openDialog === 'info' && <InfoDialog onClose={() => setOpenDialog(null)} />}
-      {openDialog === 'settings' && <SettingsDialog onClose={() => setOpenDialog(null)} />}
+        {openDialog === 'info' && <InfoDialog onClose={() => setOpenDialog(null)} />}
+        {openDialog === 'settings' && <SettingsDialog onClose={() => setOpenDialog(null)} />}
 
-      {message && <Message key={message} text={message} onClose={() => setActionError(null)} />}
-    </div>
+        {message && <Message key={message} text={message} onClose={() => setActionError(null)} />}
+      </div>
+    </FolderColorsContext>
   )
 }
 

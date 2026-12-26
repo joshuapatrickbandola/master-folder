@@ -7,16 +7,16 @@ import { createDoc, readDoc } from './storage/documents'
 import { createFolder, deleteItem, moveItem, renameFolder, scanFolders } from './storage/folders'
 import { addImage } from './storage/images'
 import { saveOrRestore } from './storage/recover'
-import { movePinnedFolder, readState, writeState } from './storage/state'
+import { moveFolderState, readState, writeState } from './storage/state'
 
 export function registerApi(library: Library): void {
-  /** Updates pinned folder paths after a rename or move. */
-  async function withPins(oldPath: string, change: Promise<string>): Promise<MovedItem> {
+  /** Updates the pins and colors of folders after a rename or move. */
+  async function withState(oldPath: string, change: Promise<string>): Promise<MovedItem> {
     const path = await change
     const state = await readState(library.folder)
     if (path === oldPath) return { path, state }
 
-    const updated = movePinnedFolder(state, oldPath, path)
+    const updated = moveFolderState(state, oldPath, path)
     await writeState(library.folder, updated)
     return { path, state: updated }
   }
@@ -31,8 +31,8 @@ export function registerApi(library: Library): void {
       imageUrl(await addImage(library.folder, docId, name, data)),
 
     createFolder: (parent, name) => createFolder(library.folder, parent, name),
-    renameFolder: (path, name) => withPins(path, renameFolder(library.folder, path, name)),
-    moveItem: (path, toFolder) => withPins(path, moveItem(library.folder, path, toFolder)),
+    renameFolder: (path, name) => withState(path, renameFolder(library.folder, path, name)),
+    moveItem: (path, toFolder) => withState(path, moveItem(library.folder, path, toFolder)),
     deleteItem: (path) => deleteItem(library.folder, path, (fullPath) => shell.trashItem(fullPath)),
 
     readState: () => readState(library.folder),

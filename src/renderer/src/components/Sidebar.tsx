@@ -113,7 +113,7 @@ function Sidebar({
           {Object.values(ROOT_FOLDERS).map((name) => (
             <SidebarRow
               key={name}
-              icon="folder"
+              icon={{ folder: name }}
               label={name}
               current={currentPath === name}
               onClick={() => onOpenFolder(name)}
@@ -133,7 +133,7 @@ function Sidebar({
             ) : (
               <SidebarRow
                 key={item.folder.path}
-                icon="folder"
+                icon={{ folder: item.folder.path }}
                 label={pinnedFolderLabel(item.folder.path)}
                 current={currentPath === item.folder.path}
                 onClick={() => onOpenFolder(item.folder.path)}

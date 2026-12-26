@@ -10,6 +10,13 @@
   box-shadow: var(--shadow-card);
 }
 
+.plain {
+  height: 25px;
+  padding: 0 3px;
+  background: none;
+  box-shadow: none;
+}
+
 /* The space between the dots belongs to the buttons, so they are easier to hit. */
 .color {
   display: flex;

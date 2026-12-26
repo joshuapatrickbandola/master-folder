@@ -46,10 +46,12 @@ interface IconProps {
   name: IconName
   /** Width in pixels. The height follows. Defaults to the size in Figma. */
   width?: number
+  /** For the folder icon, whose back is then a darker shade. Null for the usual colors. */
+  color?: string | null
 }
 
 /** A decorative icon. The button or link around it needs its own label. */
-function Icon({ name, width }: IconProps): React.JSX.Element {
+function Icon({ name, width, color }: IconProps): React.JSX.Element {
   // Some icons refer to their own parts by id, so every copy needs different ids.
   const prefix = useId().replace(/\W/g, '')
   let svg = drawings[name]
@@ -60,11 +62,17 @@ function Icon({ name, width }: IconProps): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
-      style={{ display: 'inline-flex', flexShrink: 0 }}
+      style={{ display: 'inline-flex', flexShrink: 0, ...(color && shades(color)) }}
       // Only the app's own bundled files are inserted here, never user content.
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   )
+}
+
+/** Replaces the theme's colors inside the icon. */
+function shades(color: string): React.CSSProperties {
+  const back = `color-mix(in srgb, ${color} 78%, #000000)`
+  return { '--bblack-1': back, '--bblack-2': color } as React.CSSProperties
 }
 
 export default Icon

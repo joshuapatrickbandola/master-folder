@@ -3,7 +3,7 @@ import type { FolderNode } from '../../../shared/types'
 import { itemName, type Item } from '../lib/items'
 import Dialog from './Dialog'
 import styles from './Dialog.module.css'
-import Icon from './Icon'
+import FolderIcon from './FolderIcon'
 
 interface MoveDialogProps {
   item: Item
@@ -37,7 +37,7 @@ function MoveDialog({ item, targets, onConfirm, onClose }: MoveDialogProps): Rea
                 checked={chosen === path}
                 onChange={() => setChosen(path)}
               />
-              <Icon name="folder" width={17} />
+              <FolderIcon path={path} width={17} />
               {path.split('/').join(' / ')}
             </label>
           ))}

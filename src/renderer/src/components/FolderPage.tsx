@@ -3,6 +3,7 @@ import { ROOT_FOLDERS, type DocType, type FolderNode } from '../../../shared/typ
 import { itemName, itemPath, type Item } from '../lib/items'
 import { isBusy, isMenuKey } from '../lib/keys'
 import styles from './FolderPage.module.css'
+import FolderIcon from './FolderIcon'
 import Icon from './Icon'
 
 // What the page calls a document in each root folder.
@@ -142,7 +143,7 @@ function FolderPage({
                 </span>
               ) : (
                 <span className={styles.icon}>
-                  <Icon name="folder" />
+                  <FolderIcon path={path} />
                 </span>
               )}
               <span className={styles.label}>{itemName(item)}</span>

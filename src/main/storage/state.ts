@@ -50,16 +50,22 @@ export async function writeState(dataFolder: string, state: AppState): Promise<v
   })
 }
 
-/** Updates pins after a folder moves, including pins to folders inside it. */
-export function movePinnedFolder(state: AppState, from: string, to: string): AppState {
+/** Updates pins and colors after a folder moves, also those of folders inside it. */
+export function moveFolderState(state: AppState, from: string, to: string): AppState {
   const oldPath = from.toLowerCase()
-  const pins = state.pins.map((pin) => {
-    if (pin.kind !== 'folder') return pin
-    const path = pin.path.toLowerCase()
-    if (path !== oldPath && !path.startsWith(`${oldPath}/`)) return pin
-    return { ...pin, path: to + pin.path.slice(from.length) }
-  })
-  return { ...state, pins }
+  const moved = (path: string): string => {
+    const isInside = `${path.toLowerCase()}/`.startsWith(`${oldPath}/`)
+    return isInside ? to + path.slice(from.length) : path
+  }
+  const next = {
+    ...state,
+    pins: state.pins.map((pin) => (pin.kind === 'folder' ? { ...pin, path: moved(pin.path) } : pin))
+  }
+  if (state.folderColors) {
+    const colors = Object.entries(state.folderColors)
+    next.folderColors = Object.fromEntries(colors.map(([path, color]) => [moved(path), color]))
+  }
+  return next
 }
 
 function isState(data: unknown): data is AppState {
@@ -73,8 +79,15 @@ function isState(data: unknown): data is AppState {
     state.openTabs.every((id) => typeof id === 'string') &&
     (state.activeTab === null || typeof state.activeTab === 'string') &&
     (state.theme === 'light' || state.theme === 'dark') &&
-    typeof state.sidebarCollapsed === 'boolean'
+    typeof state.sidebarCollapsed === 'boolean' &&
+    // Added in version 1.1, so older files do not have it.
+    (state.folderColors === undefined || isColors(state.folderColors))
   )
+}
+
+function isColors(data: unknown): boolean {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return false
+  return Object.values(data).every((color) => /^#[0-9a-f]{6}$/i.test(String(color)))
 }
 
 function isPin(data: unknown): boolean {

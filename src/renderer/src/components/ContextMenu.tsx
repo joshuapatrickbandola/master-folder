@@ -1,7 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import type { ColorChoice } from '../lib/colors'
+import ColorDots from './ColorDots'
 import styles from './ContextMenu.module.css'
 
-export type MenuEntry = { label: string; onSelect: () => void } | 'divider'
+export type MenuEntry =
+  | { label: string; onSelect: () => void }
+  | { colors: ColorChoice[]; color: string | null; onChange: (color: string | null) => void }
+  | 'divider'
 
 interface ContextMenuProps {
   /** Where the pointer was, in window coordinates. */
@@ -57,7 +62,7 @@ function ContextMenu({ x, y, entries, onClose }: ContextMenuProps): React.JSX.El
       onClose()
       return
     }
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]
     if (!step) return
     event.preventDefault()
     const items = [...(menu.current?.querySelectorAll('button') ?? [])]
@@ -78,6 +83,18 @@ function ContextMenu({ x, y, entries, onClose }: ContextMenuProps): React.JSX.El
       {entries.map((entry, index) =>
         entry === 'divider' ? (
           <div key={index} role="separator" className={styles.divider} />
+        ) : 'colors' in entry ? (
+          <ColorDots
+            key={index}
+            label="Folder color"
+            choices={entry.colors}
+            color={entry.color}
+            onChange={(color) => {
+              onClose()
+              entry.onChange(color)
+            }}
+            isPlain
+          />
         ) : (
           <button
             key={index}

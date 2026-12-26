@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { DEFAULT_TITLE } from '../../../shared/types'
 import { focusWhenVisible } from '../lib/focusWhenVisible'
 import styles from './DocHeader.module.css'
-import Icon from './Icon'
+import FolderIcon from './FolderIcon'
 
 interface DocHeaderProps {
   title: string
@@ -76,7 +76,7 @@ function DocHeader({
           title={`Move from ${folderPath}`}
           onClick={onMove}
         >
-          <Icon name="folder" width={17} />
+          <FolderIcon path={folder} width={17} />
           <span className={styles.path}>{folderPath}</span>
         </button>
       </div>
