@@ -1,0 +1,10 @@
+/* The column that holds a document. The space above it shrinks in a short window. */
+.page {
+  max-width: 808px;
+  margin: 0 auto;
+  padding: clamp(48px, 19.24vh, 197px) 48px 96px;
+}
+
+.message {
+  color: var(--bblack-4);
+}
