@@ -1,0 +1,164 @@
+import {
+  ROOT_FOLDERS,
+  type DocSummary,
+  type DocType,
+  type FolderNode,
+  type Pin
+} from '../../../shared/types'
+import { docLabel, pinnedDocLabel, pinnedFolderLabel } from '../lib/paths'
+import { docsOfType, pinnedItems } from '../lib/tree'
+import Icon, { type IconName } from './Icon'
+import styles from './Sidebar.module.css'
+import SidebarRow from './SidebarRow'
+import SidebarSection from './SidebarSection'
+
+const ACTIONS: { type: DocType; label: string }[] = [
+  { type: 'todo', label: 'Write a to do' },
+  { type: 'journal', label: 'Journal your day' },
+  { type: 'lecture', label: 'Type a lecture note' },
+  { type: 'plan', label: 'Plan something' }
+]
+
+const ICONS: Record<DocType, IconName> = {
+  todo: 'todo-small',
+  journal: 'journal-small',
+  lecture: 'lecture-small',
+  plan: 'plan-small'
+}
+
+interface SidebarProps {
+  tree: FolderNode[]
+  pins: Pin[]
+  /** The path of the open document or folder, or null on Home. */
+  currentPath: string | null
+  collapsed: boolean
+  onToggle: () => void
+  onOpenHome: () => void
+  onCreate: (type: DocType) => void
+  onOpenFolder: (path: string) => void
+  onOpenDoc: (doc: DocSummary) => void
+}
+
+function Sidebar({
+  tree,
+  pins,
+  currentPath,
+  collapsed,
+  onToggle,
+  onOpenHome,
+  onCreate,
+  onOpenFolder,
+  onOpenDoc
+}: SidebarProps): React.JSX.Element {
+  if (collapsed) {
+    return (
+      <button
+        type="button"
+        className={`${styles.iconButton} ${styles.reopen}`}
+        aria-label="Show sidebar"
+        title="Show sidebar"
+        onClick={onToggle}
+      >
+        <Icon name="sidebar-toggle" />
+      </button>
+    )
+  }
+
+  return (
+    <nav className={styles.sidebar} aria-label="Sidebar">
+      <header className={styles.header}>
+        <button type="button" className={styles.home} title="Home" onClick={onOpenHome}>
+          <Icon name="folder" width={27} />
+          <span>
+            <span className={styles.appName}>Master Folder</span>
+            <span className={styles.credit}>made by hoxxvii</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label="Hide sidebar"
+          title="Hide sidebar"
+          onClick={onToggle}
+        >
+          <Icon name="sidebar-toggle" />
+        </button>
+      </header>
+
+      <div className={styles.sections}>
+        <SidebarSection title="Actions">
+          {ACTIONS.map(({ type, label }) => (
+            <SidebarRow
+              key={type}
+              icon={ICONS[type]}
+              label={label}
+              onClick={() => onCreate(type)}
+            />
+          ))}
+        </SidebarSection>
+
+        <SidebarSection title="Folders">
+          {Object.values(ROOT_FOLDERS).map((name) => (
+            <SidebarRow
+              key={name}
+              icon="folder"
+              label={name}
+              current={currentPath === name}
+              onClick={() => onOpenFolder(name)}
+            />
+          ))}
+        </SidebarSection>
+
+        <SidebarSection title="Pinned">
+          {pinnedItems(tree, pins).map((item) =>
+            item.kind === 'doc' ? (
+              <SidebarRow
+                key={item.doc.id}
+                icon={ICONS[item.doc.type]}
+                label={pinnedDocLabel(item.doc.path, item.doc.title)}
+                onClick={() => onOpenDoc(item.doc)}
+              />
+            ) : (
+              <SidebarRow
+                key={item.folder.path}
+                icon="folder"
+                label={pinnedFolderLabel(item.folder.path)}
+                current={currentPath === item.folder.path}
+                onClick={() => onOpenFolder(item.folder.path)}
+              />
+            )
+          )}
+        </SidebarSection>
+
+        {(Object.keys(ROOT_FOLDERS) as DocType[]).map((type) => (
+          <SidebarSection key={type} title={ROOT_FOLDERS[type]} limit={type === 'todo' ? 4 : 3}>
+            {docsOfType(tree, type).map((doc) => (
+              <SidebarRow
+                key={doc.id}
+                icon={ICONS[type]}
+                label={docLabel(doc.path, doc.title)}
+                current={currentPath === doc.path}
+                onClick={() => onOpenDoc(doc)}
+              />
+            ))}
+          </SidebarSection>
+        ))}
+      </div>
+
+      {/* These are switched on in Phase 9. */}
+      <footer className={styles.footer}>
+        <button type="button" className={styles.iconButton} aria-label="Dark mode" disabled>
+          <Icon name="dark-mode" />
+        </button>
+        <button type="button" className={styles.iconButton} aria-label="Info" disabled>
+          <Icon name="info" />
+        </button>
+        <button type="button" className={styles.iconButton} aria-label="Settings" disabled>
+          <Icon name="settings" />
+        </button>
+      </footer>
+    </nav>
+  )
+}
+
+export default Sidebar
