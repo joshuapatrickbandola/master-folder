@@ -78,7 +78,7 @@ export function useLibrary(): Library {
 }
 
 /** Electron adds "Error invoking remote method ..." in front of the real message. */
-function messageOf(problem: unknown): string {
+export function messageOf(problem: unknown): string {
   const text = problem instanceof Error ? problem.message : String(problem)
   return text.replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '')
 }
