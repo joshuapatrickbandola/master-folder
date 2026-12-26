@@ -1,0 +1,107 @@
+/* Shared by the dialogs for naming, moving and deleting. */
+.dialog {
+  width: 380px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--bblack-5);
+  border-radius: 18px;
+  background: var(--bwhite-1);
+  box-shadow: var(--shadow-toolbar);
+  color: var(--bblack-1);
+  font: var(--type-label);
+}
+
+.dialog::backdrop {
+  background: #11111114;
+}
+
+.title {
+  margin-bottom: 16px;
+  font: var(--type-card-title);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  color: var(--bblack-3);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--bblack-5);
+  border-radius: 9px;
+  background: var(--bwhite-1);
+}
+
+.input:focus {
+  border-color: var(--bblack-1);
+  outline: none;
+}
+
+.folders {
+  max-height: 264px;
+  margin: 0 -8px;
+  overflow-y: auto;
+}
+
+.folder {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+/* The whole row shows which folder is chosen, so the round button is hidden. */
+.folder input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.folder:hover,
+.folder:has(:checked) {
+  background: var(--bwhite-2);
+}
+
+.folder:has(:checked) {
+  box-shadow: inset 0 0 0 1px var(--bblack-1);
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.button {
+  padding: 7px 16px;
+  border-radius: 19px;
+}
+
+.button:hover {
+  background: var(--bwhite-2);
+}
+
+.primary,
+.primary:hover {
+  background: var(--bblack-1);
+  color: var(--bwhite-1);
+}
+
+.primary:disabled {
+  background: var(--bblack-5);
+  cursor: default;
+}
+
+.button:focus-visible {
+  outline: 1px solid var(--bblack-4);
+  outline-offset: 2px;
+}
