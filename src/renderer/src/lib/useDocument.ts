@@ -84,17 +84,20 @@ export function useDocument({ id, path, refresh, onSaveError }: UseDocumentOptio
   return { doc, error, edit }
 }
 
+/** Saves all edits now. Returns false if some could not be saved. */
+export async function saveAll(): Promise<boolean> {
+  const results = await Promise.all([...entries.values()].map((entry) => entry.autosave.flush()))
+  return results.every(Boolean)
+}
+
 /** Saves the last edits before the window closes. Use it once, for the whole app. */
 export function useSaveBeforeClosing(): void {
   useEffect(() => {
     let leaving = false
 
     async function saveAndClose(): Promise<void> {
-      const results = await Promise.all(
-        [...entries.values()].map((entry) => entry.autosave.flush())
-      )
       if (
-        results.every(Boolean) ||
+        (await saveAll()) ||
         window.confirm('Your last changes could not be saved. Close anyway and lose them?')
       ) {
         leaving = true

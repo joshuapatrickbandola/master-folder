@@ -14,6 +14,12 @@ export interface MovedItem {
   state: AppState
 }
 
+export interface AppInfo {
+  version: string
+  /** The full path of the folder with the user's files. */
+  dataFolder: string
+}
+
 export interface Api {
   /** The four root folders with everything inside them. */
   scanFolders(): Promise<FolderNode[]>
@@ -34,6 +40,15 @@ export interface Api {
 
   readState(): Promise<AppState>
   writeState(state: AppState): Promise<void>
+
+  appInfo(): Promise<AppInfo>
+  /** Shows the data folder in File Explorer. */
+  openDataFolder(): Promise<void>
+  /**
+   * Lets the user pick another data folder and copies the files there. Returns whether the
+   * folder changed, after which the page has to load everything again.
+   */
+  changeDataFolder(): Promise<boolean>
 }
 
 // A record, so TypeScript reports a function that is missing from this list.
@@ -48,7 +63,10 @@ const METHODS: Record<keyof Api, true> = {
   moveItem: true,
   deleteItem: true,
   readState: true,
-  writeState: true
+  writeState: true,
+  appInfo: true,
+  openDataFolder: true,
+  changeDataFolder: true
 }
 
 export const API_METHODS = Object.keys(METHODS) as (keyof Api)[]

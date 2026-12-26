@@ -36,6 +36,8 @@ interface SidebarProps {
   theme: AppState['theme']
   onToggle: () => void
   onThemeChange: (theme: AppState['theme']) => void
+  onOpenInfo: () => void
+  onOpenSettings: () => void
   onOpenHome: () => void
   onCreate: (type: DocType) => void
   onOpenFolder: (path: string) => void
@@ -50,6 +52,8 @@ function Sidebar({
   theme,
   onToggle,
   onThemeChange,
+  onOpenInfo,
+  onOpenSettings,
   onOpenHome,
   onCreate,
   onOpenFolder,
@@ -163,11 +167,22 @@ function Sidebar({
         >
           <Icon name="dark-mode" />
         </button>
-        {/* These two are switched on in Phase 9b. */}
-        <button type="button" className={styles.iconButton} aria-label="Info" disabled>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label="Info"
+          title="Info"
+          onClick={onOpenInfo}
+        >
           <Icon name="info" />
         </button>
-        <button type="button" className={styles.iconButton} aria-label="Settings" disabled>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label="Settings"
+          title="Settings"
+          onClick={onOpenSettings}
+        >
           <Icon name="settings" />
         </button>
       </footer>

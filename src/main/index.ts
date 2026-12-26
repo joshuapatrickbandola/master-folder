@@ -1,14 +1,9 @@
-import { app, BrowserWindow, dialog, nativeTheme, screen, shell } from 'electron'
-import { homedir } from 'os'
+import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron'
 import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { registerImageScheme, serveImages } from './imageProtocol'
 import { registerApi } from './ipc'
-import { ensureDataFolder } from './storage/folders'
-import { readState } from './storage/state'
-
-// In the home folder, not Documents, which Windows often syncs to OneDrive.
-const DATA_FOLDER = join(homedir(), 'Master Folder')
+import { openLibrary } from './library'
 
 // The makers of the plan canvas ask for this link. No other address can be opened.
 const CANVAS_MAKERS = 'https://reactflow.dev'
@@ -71,31 +66,19 @@ async function start(): Promise<void> {
     optimizer.watchWindowShortcuts(window)
   })
 
-  try {
-    await ensureDataFolder(DATA_FOLDER)
-  } catch (error) {
-    dialog.showErrorBox(
-      'Master Folder could not open your files',
-      `The folder "${DATA_FOLDER}" could not be created or opened.\n\n${error}`
-    )
+  // Before the window opens, so it does not start in the wrong colors.
+  const library = await openLibrary()
+  if (!library) {
     app.quit()
     return
   }
 
-  // Set before the window opens, so it does not start in the wrong colors. This decides the
-  // title bar too. If it fails, the page asks for the same file and shows the problem.
-  nativeTheme.themeSource = 'light'
-  try {
-    nativeTheme.themeSource = (await readState(DATA_FOLDER)).theme
-  } catch (error) {
-    console.error(error)
-  }
   nativeTheme.on('updated', () => {
     for (const window of BrowserWindow.getAllWindows()) window.setBackgroundColor(pageColor())
   })
 
-  registerApi(DATA_FOLDER)
-  serveImages(DATA_FOLDER)
+  registerApi(library)
+  serveImages(library)
   createWindow()
 }
 

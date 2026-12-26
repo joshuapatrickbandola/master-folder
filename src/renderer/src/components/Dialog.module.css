@@ -29,6 +29,33 @@
   overflow-wrap: anywhere;
 }
 
+.heading {
+  margin: 20px 0 6px;
+  font: var(--type-column);
+}
+
+/* Keeps the usual space below the title. */
+.title + .heading {
+  margin-top: 0;
+}
+
+.text + .text {
+  margin-top: 16px;
+}
+
+.pills {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  row-gap: 6px;
+  color: var(--bblack-3);
+}
+
 .input {
   width: 100%;
   padding: 8px 12px;
@@ -89,6 +116,20 @@
 
 .button:hover {
   background: var(--bwhite-2);
+}
+
+/* A button inside the dialog, in the style of the folder pill. */
+.pill {
+  background: var(--bwhite-2);
+}
+
+.pill:hover {
+  background: color-mix(in srgb, var(--bblack-1) 6%, var(--bwhite-1));
+}
+
+.pill:disabled {
+  color: var(--bblack-4);
+  cursor: default;
 }
 
 .primary,

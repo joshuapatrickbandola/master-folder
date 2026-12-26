@@ -90,10 +90,6 @@
   content: '';
 }
 
-.iconButton:disabled {
-  cursor: default;
-}
-
 .home:focus-visible,
 .iconButton:focus-visible {
   outline: 1px solid var(--bblack-4);

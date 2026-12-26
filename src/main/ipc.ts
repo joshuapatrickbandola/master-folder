@@ -1,43 +1,52 @@
 // Answers requests from the page. The storage code checks every path it is given.
-import { ipcMain, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron'
 import { API_METHODS, apiChannel, type Api, type MovedItem } from '../shared/api'
 import { imageUrl } from './imageProtocol'
+import { changeLibrary, type Library } from './library'
 import { createDoc, readDoc, saveDoc } from './storage/documents'
 import { createFolder, deleteItem, moveItem, renameFolder, scanFolders } from './storage/folders'
 import { addImage } from './storage/images'
 import { movePinnedFolder, readState, writeState } from './storage/state'
 
-export function registerApi(dataFolder: string): void {
+export function registerApi(library: Library): void {
   /** Updates pinned folder paths after a rename or move. */
   async function withPins(oldPath: string, change: Promise<string>): Promise<MovedItem> {
     const path = await change
-    const state = await readState(dataFolder)
+    const state = await readState(library.folder)
     if (path === oldPath) return { path, state }
 
     const updated = movePinnedFolder(state, oldPath, path)
-    await writeState(dataFolder, updated)
+    await writeState(library.folder, updated)
     return { path, state: updated }
   }
 
   const api: Api = {
-    scanFolders: () => scanFolders(dataFolder),
+    scanFolders: () => scanFolders(library.folder),
 
-    createDoc: (type, folder) => createDoc(dataFolder, type, folder),
-    readDoc: (path) => readDoc(dataFolder, path),
-    saveDoc: (path, doc) => saveDoc(dataFolder, path, doc),
-    addImage: async (docId, name, data) => imageUrl(await addImage(dataFolder, docId, name, data)),
+    createDoc: (type, folder) => createDoc(library.folder, type, folder),
+    readDoc: (path) => readDoc(library.folder, path),
+    saveDoc: (path, doc) => saveDoc(library.folder, path, doc),
+    addImage: async (docId, name, data) =>
+      imageUrl(await addImage(library.folder, docId, name, data)),
 
-    createFolder: (parent, name) => createFolder(dataFolder, parent, name),
-    renameFolder: (path, name) => withPins(path, renameFolder(dataFolder, path, name)),
-    moveItem: (path, toFolder) => withPins(path, moveItem(dataFolder, path, toFolder)),
-    deleteItem: (path) => deleteItem(dataFolder, path, (fullPath) => shell.trashItem(fullPath)),
+    createFolder: (parent, name) => createFolder(library.folder, parent, name),
+    renameFolder: (path, name) => withPins(path, renameFolder(library.folder, path, name)),
+    moveItem: (path, toFolder) => withPins(path, moveItem(library.folder, path, toFolder)),
+    deleteItem: (path) => deleteItem(library.folder, path, (fullPath) => shell.trashItem(fullPath)),
 
-    readState: () => readState(dataFolder),
+    readState: () => readState(library.folder),
     writeState: (state) => {
       // The page and the title bar both follow this.
       nativeTheme.themeSource = state.theme
-      return writeState(dataFolder, state)
-    }
+      return writeState(library.folder, state)
+    },
+
+    appInfo: async () => ({ version: app.getVersion(), dataFolder: library.folder }),
+    openDataFolder: async () => {
+      const problem = await shell.openPath(library.folder)
+      if (problem) throw new Error(problem)
+    },
+    changeDataFolder: () => changeLibrary(library, BrowserWindow.getAllWindows()[0])
   }
 
   for (const method of API_METHODS) {

@@ -7,6 +7,8 @@ interface DialogProps {
   confirmLabel: string
   /** Turns the black button off, for example while a name is empty. */
   confirmDisabled?: boolean
+  /** Without it, the black button is the only one. For dialogs that ask nothing. */
+  hasCancel?: boolean
   onConfirm: () => void
   onClose: () => void
   children: React.ReactNode
@@ -17,6 +19,7 @@ function Dialog({
   title,
   confirmLabel,
   confirmDisabled,
+  hasCancel = true,
   onConfirm,
   onClose,
   children
@@ -66,9 +69,11 @@ function Dialog({
         </h2>
         {children}
         <div className={styles.buttons}>
-          <button type="button" className={styles.button} onClick={onClose}>
-            Cancel
-          </button>
+          {hasCancel && (
+            <button type="button" className={styles.button} onClick={onClose}>
+              Cancel
+            </button>
+          )}
           <button
             type="submit"
             className={`${styles.button} ${styles.primary}`}

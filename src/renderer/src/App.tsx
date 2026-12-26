@@ -4,6 +4,8 @@ import styles from './App.module.css'
 import DocPage from './components/DocPage'
 import FolderView from './components/FolderView'
 import Home from './components/Home'
+import InfoDialog from './components/InfoDialog'
+import SettingsDialog from './components/SettingsDialog'
 import Sidebar from './components/Sidebar'
 import TabStrip from './components/TabStrip'
 import { closeTab, openTab, tabDocs, type Tabs } from './lib/tabs'
@@ -21,6 +23,7 @@ function App(): React.JSX.Element | null {
   const [saveError, setSaveError] = useState<string | null>(null)
   // Used only if the app state could not be loaded, so documents still open.
   const [unsavedTabs, setUnsavedTabs] = useState<Tabs>({ openTabs: [], activeTab: null })
+  const [openDialog, setOpenDialog] = useState<'info' | 'settings' | null>(null)
   const creating = useRef(false)
   useSaveBeforeClosing()
 
@@ -124,6 +127,8 @@ function App(): React.JSX.Element | null {
         theme={state?.theme ?? 'light'}
         onToggle={() => updateState({ sidebarCollapsed: !state?.sidebarCollapsed })}
         onThemeChange={(theme) => updateState({ theme })}
+        onOpenInfo={() => setOpenDialog('info')}
+        onOpenSettings={() => setOpenDialog('settings')}
         onOpenHome={() => openView({ kind: 'home' })}
         onCreate={createDoc}
         onOpenFolder={(path) => openView({ kind: 'folder', path })}
@@ -139,6 +144,9 @@ function App(): React.JSX.Element | null {
           page
         )}
       </main>
+
+      {openDialog === 'info' && <InfoDialog onClose={() => setOpenDialog(null)} />}
+      {openDialog === 'settings' && <SettingsDialog onClose={() => setOpenDialog(null)} />}
 
       {message && (
         <p role="alert" className={styles.error}>

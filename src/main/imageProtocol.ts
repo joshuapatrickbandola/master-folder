@@ -1,6 +1,7 @@
 // Lets the page show saved images through addresses such as
 // "master-folder://images/<document id>/photo.png". They only work inside the app.
 import { protocol } from 'electron'
+import type { Library } from './library'
 import { readImage } from './storage/images'
 
 const SCHEME = 'master-folder'
@@ -19,12 +20,12 @@ export function registerImageScheme(): void {
 }
 
 /** Starts answering image addresses, once the app is ready. */
-export function serveImages(dataFolder: string): void {
+export function serveImages(library: Library): void {
   protocol.handle(SCHEME, async (request) => {
     try {
       const { host, pathname } = new URL(request.url)
       if (request.method !== 'GET' || host !== HOST) return notFound()
-      const { bytes, mime } = await readImage(dataFolder, decodeURIComponent(pathname.slice(1)))
+      const { bytes, mime } = await readImage(library.folder, decodeURIComponent(pathname.slice(1)))
       return new Response(new Uint8Array(bytes), {
         headers: { 'Content-Type': mime, 'X-Content-Type-Options': 'nosniff' }
       })
