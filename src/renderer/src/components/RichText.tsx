@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { getSchema, isTextSelection, type Extensions, type JSONContent } from '@tiptap/core'
+import { isTextSelection, type Extensions, type JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
-import { editorExtensions } from '../lib/editorExtensions'
+import { canRead, editorExtensions } from '../lib/editorExtensions'
 import { InsertImages } from '../lib/insertImages'
 import styles from './RichText.module.css'
 import TextToolbar from './TextToolbar'
@@ -93,18 +93,6 @@ function WritingArea({ content, extensions, onChange }: WritingAreaProps): React
       <EditorContent editor={editor} />
     </>
   )
-}
-
-/** The editor silently drops text it does not understand, so that is checked first. */
-function canRead(content: unknown, extensions: Extensions): boolean {
-  if (content === null) return true
-  try {
-    getSchema(extensions).nodeFromJSON(content).check()
-    return true
-  } catch (problem) {
-    console.error(problem)
-    return false
-  }
 }
 
 export default RichText

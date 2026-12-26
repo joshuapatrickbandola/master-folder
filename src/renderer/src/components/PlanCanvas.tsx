@@ -28,7 +28,9 @@ import AddMenu from './AddMenu'
 import ColorDots from './ColorDots'
 import Connector from './Connector'
 import styles from './PlanCanvas.module.css'
+import NotepadNode from './NotepadNode'
 import ShapeNode from './ShapeNode'
+import TextNode from './TextNode'
 
 export interface PlanContent {
   nodes: PlanNode[]
@@ -47,7 +49,7 @@ interface PlanCanvasProps {
 const HEADER_WIDTH = 712
 const MIN_MARGIN = 48
 
-const NODE_TYPES = { shape: ShapeNode }
+const NODE_TYPES = { shape: ShapeNode, notepad: NotepadNode, text: TextNode }
 const EDGE_TYPES = { default: Connector }
 const MIDDLE_BUTTON = [1]
 // Not every keyboard has a Delete key that is easy to reach.
@@ -73,7 +75,7 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
   const onlyCloses = useRef(false)
   useEffect(() => {
     const note = (): void => {
-      onlyCloses.current = menu !== null || document.activeElement instanceof HTMLTextAreaElement
+      onlyCloses.current = menu !== null || isTyping()
     }
     window.addEventListener('pointerdown', note, true)
     return () => window.removeEventListener('pointerdown', note, true)
@@ -95,6 +97,7 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
     if (!flow || !menu) return
     const { x, y } = flow.screenToFlowPosition(menu)
     const added = toCanvasNode(newPlanNode(item, { x: Math.round(x), y: Math.round(y) }))
+    if (added.type === 'notepad' || added.type === 'text') added.data.isNew = true
     setNodes([...nodes.map((node) => ({ ...node, selected: false })), { ...added, selected: true }])
   }
 
@@ -175,6 +178,10 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
       )}
     </div>
   )
+}
+
+function isTyping(): boolean {
+  return document.activeElement?.matches('textarea, [contenteditable="true"]') ?? false
 }
 
 function nearestSide({ x, y, width, height }: DOMRect, atX: number, atY: number): Side {

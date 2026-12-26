@@ -2,9 +2,15 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { PlanEdge, PlanNode, Point, ShapeKind, Side } from '../../../shared/types'
 
+type TextData = {
+  content: unknown
+  /** Just added, so the user can type in it straight away. Not saved. */
+  isNew?: boolean
+}
+
 export type ShapeNode = Node<{ shape: ShapeKind; color: string; text: string }, 'shape'>
-export type NotepadNode = Node<{ content: unknown }, 'notepad'>
-export type TextNode = Node<{ content: unknown }, 'text'>
+export type NotepadNode = Node<TextData, 'notepad'>
+export type TextNode = Node<TextData, 'text'>
 export type CommentNode = Node<{ text: string; collapsed: boolean }, 'comment'>
 export type CanvasNode = ShapeNode | NotepadNode | TextNode | CommentNode
 

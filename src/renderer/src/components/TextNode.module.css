@@ -1,0 +1,11 @@
+/* Text anywhere on a plan's canvas. It is as wide as its longest line, up to a limit. */
+.text {
+  width: max-content;
+  min-width: 12px;
+  max-width: 400px;
+}
+
+.selected {
+  outline: 1px solid var(--selection);
+  outline-offset: 3px;
+}

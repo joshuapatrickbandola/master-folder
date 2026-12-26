@@ -6,6 +6,8 @@ import styles from './TextToolbar.module.css'
 
 interface TextToolbarProps {
   editor: Editor
+  /** The size of text that has no size of its own. */
+  usualSize?: number
 }
 
 type Menu = 'size' | 'colour'
@@ -14,7 +16,10 @@ type Menu = 'size' | 'colour'
 const MENU_SPACE = 170
 
 /** The buttons for formatting selected text. The editor decides where it appears. */
-function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
+function TextToolbar({
+  editor,
+  usualSize = DEFAULT_TEXT_SIZE
+}: TextToolbarProps): React.JSX.Element {
   const [menu, setMenu] = useState<Menu | null>(null)
   /** Near the bottom of the window, menus open above the toolbar instead of below it. */
   const [opensUp, setOpensUp] = useState(false)
@@ -26,7 +31,7 @@ function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
       underline: editor.isActive('underline'),
       list: editor.isActive('bulletList'),
       highlight: editor.isActive('highlight'),
-      size: parseInt(editor.getAttributes('textStyle').fontSize) || DEFAULT_TEXT_SIZE
+      size: parseInt(editor.getAttributes('textStyle').fontSize) || usualSize
     })
   })
 
@@ -60,7 +65,7 @@ function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
 
   function setSize(size: number): void {
     const change = editor.chain().focus()
-    if (size === DEFAULT_TEXT_SIZE) change.unsetFontSize().run()
+    if (size === usualSize) change.unsetFontSize().run()
     else change.setFontSize(`${size}px`).run()
     setMenu(null)
   }

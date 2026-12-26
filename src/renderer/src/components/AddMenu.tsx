@@ -126,6 +126,22 @@ function AddMenu({ x, y, color, onColorChange, onAdd, onClose }: AddMenuProps): 
         >
           Shapes
         </button>
+        <button
+          type="button"
+          role="menuitem"
+          className={styles.button}
+          onClick={() => add({ kind: 'notepad' })}
+        >
+          Notepad
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className={styles.button}
+          onClick={() => add({ kind: 'text' })}
+        >
+          Text
+        </button>
       </div>
 
       {showsShapes && (

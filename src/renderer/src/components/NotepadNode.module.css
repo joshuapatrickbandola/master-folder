@@ -1,0 +1,14 @@
+/* A sticky note on a plan's canvas. Text that does not fit can be scrolled to while
+   typing, and shows again once the note is larger. */
+.notepad {
+  height: 100%;
+  padding: 14px;
+  overflow: hidden;
+  background: var(--notepad);
+  box-shadow: var(--shadow-notepad);
+}
+
+.typing {
+  overflow: auto;
+  cursor: text;
+}

@@ -34,32 +34,6 @@
   field-sizing: content;
 }
 
-/* The box around a selected shape. The sides do not resize it, because they are for
-   connecting shapes. */
-.side {
-  border-color: var(--selection);
-  /* On whole pixels, so the lines are sharp. The same goes for the corners. */
-  transform: none;
-  pointer-events: none;
-}
-
-/* The squares at the corners of the box, which resize the shape. */
-.corner {
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--selection);
-  border-radius: 0;
-  background: var(--bwhite-1);
-  translate: -3px -3px;
-}
-
-/* A larger area to grab. */
-.corner::after {
-  position: absolute;
-  inset: -4px;
-  content: '';
-}
-
 /* The dots that connect shapes. Lines start and end at the middle of a dot, so it has
    almost no size of its own. */
 .connect {

@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Handle, NodeResizer, Position, useReactFlow, type NodeProps } from '@xyflow/react'
+import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react'
 import type { ShapeKind } from '../../../shared/types'
 import type { ShapeNode as ShapeNodeType } from '../lib/planCanvas'
+import SelectionBox from './SelectionBox'
 import styles from './ShapeNode.module.css'
-
-const MIN_SIZE = 20
 
 // The same as the usual box, so a shape in this color gets a dark one.
 const BOX_COLOR = '#9fedff'
@@ -31,7 +30,7 @@ function ShapeNode({ id, data, selected }: NodeProps<ShapeNodeType>): React.JSX.
   const { updateNodeData } = useReactFlow<ShapeNodeType>()
   const [isTyping, setIsTyping] = useState(false)
   const { path, inset, side } = SHAPES[data.shape]
-  const box = data.color === BOX_COLOR ? { borderColor: 'var(--bblack-2)' } : undefined
+  const lineColor = data.color === BOX_COLOR ? 'var(--bblack-2)' : 'var(--selection)'
   const textColor = data.color === DARK_COLOR ? 'var(--bwhite-1)' : 'var(--bblack-1)'
 
   return (
@@ -76,20 +75,12 @@ function ShapeNode({ id, data, selected }: NodeProps<ShapeNodeType>): React.JSX.
           position={position}
           className={selected ? `${styles.connect} ${styles.selected}` : styles.connect}
           style={{
-            color: data.color === BOX_COLOR ? 'var(--bblack-2)' : 'var(--selection)',
+            color: lineColor,
             ...((position === 'left' || position === 'right') && { [position]: side })
           }}
         />
       ))}
-      <NodeResizer
-        isVisible={selected}
-        minWidth={MIN_SIZE}
-        minHeight={MIN_SIZE}
-        handleClassName={styles.corner}
-        lineClassName={styles.side}
-        handleStyle={box}
-        lineStyle={box}
-      />
+      <SelectionBox isVisible={selected} color={lineColor} />
     </>
   )
 }

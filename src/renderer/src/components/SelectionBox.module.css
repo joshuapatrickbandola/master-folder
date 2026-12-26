@@ -1,0 +1,24 @@
+/* The box around a selected item. The sides do not resize it, because on shapes they
+   are for connecting. */
+.side {
+  /* On whole pixels, so the lines are sharp. The same goes for the corners. */
+  transform: none;
+  pointer-events: none;
+}
+
+/* The squares at the corners of the box, which resize the item. */
+.corner {
+  width: 7px;
+  height: 7px;
+  border: 1px solid;
+  border-radius: 0;
+  background: var(--bwhite-1);
+  translate: -3px -3px;
+}
+
+/* A larger area to grab. */
+.corner::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}

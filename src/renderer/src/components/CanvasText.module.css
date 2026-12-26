@@ -1,0 +1,36 @@
+/* The text of an item on a plan's canvas. It comes from the editor, so elements are
+   styled by tag. */
+.content {
+  outline: none;
+  font: var(--type-small);
+  overflow-wrap: anywhere;
+}
+
+/* The editor adds this class while there is no text. */
+.content p:global(.is-editor-empty)::before {
+  float: left;
+  height: 0;
+  color: var(--bblack-4);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+.content ul {
+  padding-left: 14px;
+  list-style: disc;
+}
+
+.content mark {
+  background: var(--accent-yellow);
+  color: inherit;
+}
+
+.typing {
+  cursor: text;
+  user-select: text;
+}
+
+.message {
+  color: var(--bblack-3);
+  font: var(--type-small);
+}
