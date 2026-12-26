@@ -68,11 +68,12 @@
 }
 
 .check:hover::before {
-  background: var(--bblack-5);
+  background: var(--bwhite-2);
 }
 
 .done .check::before {
-  background: var(--bblack-1);
+  border-color: var(--bblack-5);
+  background: var(--bblack-5);
 }
 
 .done .text {
