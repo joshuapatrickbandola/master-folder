@@ -49,7 +49,15 @@ export type Side = 'top' | 'right' | 'bottom' | 'left'
 export type ShapeKind = 'square' | 'triangle' | 'circle' | 'pentagon' | 'diamond'
 
 export type PlanNode = { id: string; x: number; y: number } & (
-  | { kind: 'shape'; shape: ShapeKind; w: number; h: number; color: string }
+  | {
+      kind: 'shape'
+      shape: ShapeKind
+      w: number
+      h: number
+      color: string
+      /** Left out when the shape has no text. */
+      text?: string
+    }
   | { kind: 'notepad'; w: number; h: number; content: unknown }
   | { kind: 'text'; content: unknown }
   | { kind: 'comment'; text: string; collapsed: boolean }
