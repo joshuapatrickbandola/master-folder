@@ -1,0 +1,26 @@
+/* A shape on a plan's canvas. It is stretched to the size of the item. */
+.shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Half of the outline is outside the item. */
+  overflow: visible;
+}
+
+.selected {
+  stroke: var(--selection);
+  stroke-width: 1px;
+}
+
+/* The corners resize the shape. They are not visible, but they change the pointer. */
+.corner {
+  width: 12px;
+  height: 12px;
+  border: none;
+  background: none;
+}
+
+/* The library also resizes from the sides, which are for connecting shapes. */
+.side {
+  display: none;
+}
