@@ -1,0 +1,72 @@
+/* Opens where the canvas is clicked. Its rows are separate white boxes. */
+.menu {
+  position: fixed;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+
+.menu:focus {
+  outline: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bwhite-1);
+  box-shadow: var(--shadow-card);
+}
+
+.shapes {
+  height: 29px;
+  margin-left: 26px;
+  padding: 0 7px;
+}
+
+/* Below the dot that opens it. */
+.colors {
+  margin-left: 139px;
+}
+
+/* The space between the words and shapes belongs to the buttons, so they are easier to hit. */
+.button {
+  height: 20px;
+  padding: 0 20px;
+  border-radius: 2px;
+  font: var(--type-small);
+}
+
+.shape {
+  display: flex;
+  align-items: center;
+  height: 23px;
+  padding: 0 5px;
+  border-radius: 2px;
+}
+
+.button:hover,
+.shape:hover {
+  background: var(--bwhite-2);
+}
+
+.button[aria-expanded='true'],
+.shape[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--bblack-1) 8%, var(--bwhite-1));
+}
+
+.button:focus-visible,
+.shape:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-yellow);
+}
