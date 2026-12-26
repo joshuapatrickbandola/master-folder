@@ -1,10 +1,11 @@
 // Scans, creates, renames, moves and deletes folders, and moves and deletes documents.
 // Paths are relative to the data folder and use "/", such as "To do/MATA 2627".
+import { randomUUID } from 'crypto'
 import { mkdir, readdir, stat } from 'fs/promises'
 import { join } from 'path'
 import { ROOT_FOLDERS, type DocSummary, type FolderNode } from '../../shared/types'
 import { oneAtATime, readDoc } from './documents'
-import { renameWithRetry } from './files'
+import { renameWithRetry, writeJson } from './files'
 import { docExtension, docTypeOf, isRootFolder, resolveInside, safeName, uniqueName } from './paths'
 
 /** Creates the data folder and its four root folders if they are missing. */
@@ -14,11 +15,17 @@ export async function ensureDataFolder(dataFolder: string): Promise<void> {
   }
 }
 
-/** Reads the four root folders and everything inside them. Never changes a file. */
+/**
+ * Reads the four root folders and everything inside them. The only files it changes
+ * are documents copied in File Explorer, which get their own id.
+ */
 export function scanFolders(dataFolder: string): Promise<FolderNode[]> {
-  return oneAtATime(() =>
-    Promise.all(Object.values(ROOT_FOLDERS).map((name) => scanFolder(dataFolder, name, name)))
-  )
+  return oneAtATime(async () => {
+    const roots = Object.values(ROOT_FOLDERS)
+    const tree = await Promise.all(roots.map((name) => scanFolder(dataFolder, name, name)))
+    await separateCopies(dataFolder, tree)
+    return tree
+  })
 }
 
 /** Creates a folder and returns its path. */
@@ -140,6 +147,41 @@ async function scanFolder(dataFolder: string, path: string, name: string): Promi
 async function summarise(dataFolder: string, path: string): Promise<DocSummary> {
   const { id, type, title, updatedAt } = await readDoc(dataFolder, path)
   return { id, type, title, path, updatedAt }
+}
+
+/** Gives documents that share an id with another document a new one. */
+async function separateCopies(dataFolder: string, tree: FolderNode[]): Promise<void> {
+  const byId = new Map<string, DocSummary[]>()
+  for (const doc of allDocs(tree)) byId.set(doc.id, [...(byId.get(doc.id) ?? []), doc])
+
+  for (const docs of byId.values()) {
+    if (docs.length === 1) continue
+    const ages = await Promise.all(docs.map((doc) => copyAge(join(dataFolder, doc.path))))
+    const original = docs[ages.indexOf(Math.min(...ages))]
+    for (const doc of docs.filter((doc) => doc !== original)) {
+      try {
+        const copy = await readDoc(dataFolder, doc.path)
+        copy.id = randomUUID()
+        await writeJson(await resolveInside(dataFolder, doc.path), copy)
+        doc.id = copy.id
+      } catch {
+        // A busy or read-only copy keeps the shared id until a later scan.
+      }
+    }
+  }
+}
+
+/**
+ * How long after its last edit a file was created. This is about zero for a file
+ * saved by the app, and more for a copy, which keeps the edit time of the original.
+ */
+async function copyAge(fullPath: string): Promise<number> {
+  const info = await stat(fullPath).catch(() => null)
+  return info ? info.birthtimeMs - info.mtimeMs : Infinity
+}
+
+function allDocs(folders: FolderNode[]): DocSummary[] {
+  return folders.flatMap((folder) => [...folder.docs, ...allDocs(folder.folders)])
 }
 
 /** Something deleted in File Explorer during a scan is left out, not an error. */
