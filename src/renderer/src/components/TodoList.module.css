@@ -1,0 +1,149 @@
+.columns,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 377fr) minmax(0, 335fr);
+}
+
+.columns {
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bblack-4);
+  color: var(--bblack-4);
+  font: var(--type-column);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font: var(--type-item);
+  line-height: 24px;
+}
+
+.row {
+  position: relative;
+}
+
+.item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-right: 24px;
+}
+
+/* Text fields that look like plain text and grow with what is typed. */
+.text,
+.notes {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  resize: none;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+}
+
+.text::placeholder,
+.notes::placeholder {
+  color: var(--bblack-5);
+}
+
+/* As tall as a line of text, so the circle stays level with the first one. */
+.check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.check::before {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--bblack-1);
+  border-radius: 50%;
+  content: '';
+}
+
+.check:hover::before {
+  background: var(--bblack-5);
+}
+
+.done .check::before {
+  background: var(--bblack-1);
+}
+
+.done .text {
+  color: var(--bblack-4);
+  text-decoration: line-through;
+}
+
+/* The dots for dragging sit left of the row, which stays in line with the title. */
+.handle {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: 26px;
+  height: 24px;
+  background: radial-gradient(circle, var(--bblack-4) 1.25px, transparent 1.75px) 6px 3px / 6px 6px
+    content-box;
+  padding: 3px 8px 3px 6px;
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+}
+
+.row:hover .handle,
+.dragged .handle {
+  opacity: 1;
+}
+
+.dragged {
+  opacity: 0.4;
+}
+
+/* Shows where a dragged row will land. */
+.dropAbove::after,
+.dropBelow::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--bblack-1);
+  content: '';
+}
+
+.dropAbove::after {
+  top: -10px;
+}
+
+.dropBelow::after {
+  bottom: -10px;
+}
+
+.add {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  margin-top: 18px;
+  border-radius: 6px;
+  font: var(--type-item);
+  line-height: 24px;
+}
+
+.rows:empty + .add {
+  margin-top: 0;
+}
+
+.add:hover {
+  color: var(--bblack-3);
+}
+
+.check:focus-visible,
+.add:focus-visible {
+  outline: 1px solid var(--bblack-4);
+  outline-offset: 2px;
+}
