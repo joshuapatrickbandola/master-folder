@@ -1,0 +1,189 @@
+import { useEffect, useState } from 'react'
+import { useEditorState, type Editor } from '@tiptap/react'
+import { DEFAULT_TEXT_SIZE, TEXT_SIZES } from '../lib/editorExtensions'
+import Icon from './Icon'
+import styles from './TextToolbar.module.css'
+
+interface TextToolbarProps {
+  editor: Editor
+}
+
+type Menu = 'size' | 'colour'
+
+/** The buttons for formatting selected text. The editor decides where it appears. */
+function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
+  const [menu, setMenu] = useState<Menu | null>(null)
+  const active = useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      bold: editor.isActive('bold'),
+      italic: editor.isActive('italic'),
+      underline: editor.isActive('underline'),
+      list: editor.isActive('bulletList'),
+      highlight: editor.isActive('highlight'),
+      size: parseInt(editor.getAttributes('textStyle').fontSize) || DEFAULT_TEXT_SIZE
+    })
+  })
+
+  // A menu left open would still be there for the next selection.
+  useEffect(() => {
+    const close = (): void => setMenu(null)
+    editor.on('selectionUpdate', close)
+    editor.on('blur', close)
+    return () => {
+      editor.off('selectionUpdate', close)
+      editor.off('blur', close)
+    }
+  }, [editor])
+
+  // The keyboard stays in the text, so Escape is caught for the whole page.
+  useEffect(() => {
+    if (!menu) return
+    function closeOnEscape(event: KeyboardEvent): void {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setMenu(null)
+    }
+    document.addEventListener('keydown', closeOnEscape, true)
+    return () => document.removeEventListener('keydown', closeOnEscape, true)
+  }, [menu])
+
+  function toggleMenu(name: Menu): void {
+    setMenu(menu === name ? null : name)
+  }
+
+  function setSize(size: number): void {
+    const change = editor.chain().focus()
+    if (size === DEFAULT_TEXT_SIZE) change.unsetFontSize().run()
+    else change.setFontSize(`${size}px`).run()
+    setMenu(null)
+  }
+
+  function setHighlight(isOn: boolean): void {
+    const change = editor.chain().focus()
+    if (isOn) change.setHighlight().run()
+    else change.unsetHighlight().run()
+    setMenu(null)
+  }
+
+  return (
+    <div
+      role="toolbar"
+      aria-label="Text formatting"
+      className={styles.toolbar}
+      // Keeps the text selected while the toolbar is used.
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      <button
+        type="button"
+        className={`${styles.button} ${styles.bold}`}
+        aria-label="Bold"
+        title="Bold (Ctrl+B)"
+        aria-pressed={active.bold}
+        onClick={() => editor.chain().focus().toggleBold().run()}
+      >
+        B
+      </button>
+      <button
+        type="button"
+        className={`${styles.button} ${styles.italic}`}
+        aria-label="Italic"
+        title="Italic (Ctrl+I)"
+        aria-pressed={active.italic}
+        onClick={() => editor.chain().focus().toggleItalic().run()}
+      >
+        I
+      </button>
+      <button
+        type="button"
+        className={`${styles.button} ${styles.underline}`}
+        aria-label="Underline"
+        title="Underline (Ctrl+U)"
+        aria-pressed={active.underline}
+        onClick={() => editor.chain().focus().toggleUnderline().run()}
+      >
+        U
+      </button>
+      <button
+        type="button"
+        className={styles.button}
+        aria-label="Bullet list"
+        title="Bullet list"
+        aria-pressed={active.list}
+        onClick={() => editor.chain().focus().toggleBulletList().run()}
+      >
+        <Icon name="bullet-list" />
+      </button>
+
+      <div className={styles.group}>
+        <button
+          type="button"
+          className={`${styles.button} ${styles.size}`}
+          aria-label={`Text size: ${active.size}px`}
+          title="Text size"
+          aria-haspopup="menu"
+          aria-expanded={menu === 'size'}
+          onClick={() => toggleMenu('size')}
+        >
+          {active.size}px
+        </button>
+        {menu === 'size' && (
+          <div role="menu" aria-label="Text size" className={styles.menu}>
+            {TEXT_SIZES.map((size) => (
+              <button
+                key={size}
+                type="button"
+                role="menuitemradio"
+                aria-checked={size === active.size}
+                className={styles.option}
+                onClick={() => setSize(size)}
+              >
+                {size}px
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className={styles.group}>
+        <button
+          type="button"
+          className={styles.button}
+          aria-label="Highlight"
+          title="Highlight"
+          aria-haspopup="menu"
+          aria-expanded={menu === 'colour'}
+          onClick={() => toggleMenu('colour')}
+        >
+          <span className={styles.dot} />
+        </button>
+        {menu === 'colour' && (
+          <div role="menu" aria-label="Highlight" className={styles.menu}>
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={active.highlight}
+              className={styles.option}
+              onClick={() => setHighlight(true)}
+            >
+              <span className={styles.dot} />
+              Yellow
+            </button>
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={!active.highlight}
+              className={styles.option}
+              onClick={() => setHighlight(false)}
+            >
+              <span className={`${styles.dot} ${styles.none}`} />
+              None
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default TextToolbar
