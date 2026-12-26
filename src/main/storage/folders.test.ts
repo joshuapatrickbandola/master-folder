@@ -1,6 +1,19 @@
-import { mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from 'fs/promises'
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile
+} from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { setTimeout as wait } from 'timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDoc, readDoc, saveDoc } from './documents'
 import {
@@ -93,6 +106,60 @@ describe('scanFolders', () => {
     await mkdir(join(base, 'outside'))
     await symlink(join(base, 'outside'), join(data, 'To do', 'link'), 'junction')
     expect((await scanFolders(data))[0].folders).toEqual([])
+  })
+})
+
+describe('documents copied in File Explorer', () => {
+  // Copies like File Explorer: the copy keeps the edit time but is created now.
+  async function copyLater(from: string, to: string): Promise<void> {
+    const { atime, mtime } = await stat(join(data, from))
+    await wait(50)
+    await copyFile(join(data, from), join(data, to))
+    await utimes(join(data, to), atime, mtime)
+  }
+
+  async function idOf(path: string): Promise<string> {
+    return (await readDoc(data, path)).id
+  }
+
+  it('gives only the copy a new id and changes nothing else', async () => {
+    const path = await newTodo()
+    const original = await readDoc(data, path)
+    await copyLater(path, 'To do/A copy.todo.json')
+
+    const [todo] = await scanFolders(data)
+    const copy = await readDoc(data, 'To do/A copy.todo.json')
+    expect(await readDoc(data, path)).toEqual(original)
+    expect(copy).toEqual({ ...original, id: copy.id })
+    expect(copy.id).not.toBe(original.id)
+    expect(todo.docs.map(({ id }) => id).sort()).toEqual([original.id, copy.id].sort())
+
+    await scanFolders(data)
+    expect(await idOf('To do/A copy.todo.json')).toBe(copy.id)
+  })
+
+  it('still knows the original when it was edited after copying', async () => {
+    const path = await newTodo()
+    const original = await readDoc(data, path)
+    await copyLater(path, 'To do/A copy.todo.json')
+    await wait(50)
+    const edited = await saveDoc(data, path, { ...original, title: 'Edited' })
+
+    await scanFolders(data)
+    expect(await idOf(edited.path)).toBe(original.id)
+    expect(await idOf('To do/A copy.todo.json')).not.toBe(original.id)
+  })
+
+  it('separates several copies, including in other folders', async () => {
+    const path = await newTodo()
+    const id = await idOf(path)
+    await createFolder(data, 'To do', 'A')
+    const copies = ['To do/1.todo.json', 'To do/A/2.todo.json', 'To do/A/3.todo.json']
+    for (const copy of copies) await copyLater(path, copy)
+
+    await scanFolders(data)
+    expect(await idOf(path)).toBe(id)
+    expect(new Set([id, ...(await Promise.all(copies.map(idOf)))]).size).toBe(4)
   })
 })
 
