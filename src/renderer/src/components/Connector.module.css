@@ -1,0 +1,21 @@
+/* A line between two shapes on a plan's canvas. */
+.line {
+  stroke: var(--bblack-2);
+  stroke-width: 1px;
+}
+
+.selected {
+  stroke: var(--selection);
+  stroke-width: 2px;
+}
+
+/* Where the line ends. Above the shapes, which would hide half of it. */
+.end {
+  position: absolute;
+  z-index: 1001;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--bblack-2);
+}
