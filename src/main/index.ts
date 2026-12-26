@@ -1,6 +1,12 @@
-import { app, BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, dialog, screen } from 'electron'
+import { homedir } from 'os'
 import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
+import { registerApi } from './ipc'
+import { ensureDataFolder } from './storage/folders'
+
+// In the home folder, not Documents, which Windows often syncs to OneDrive.
+const DATA_FOLDER = join(homedir(), 'Master Folder')
 
 // The size of the design frames. Smaller screens get a window that fits.
 const DESIGN_WIDTH = 1440
@@ -44,7 +50,8 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
+async function start(): Promise<void> {
+  await app.whenReady()
   electronApp.setAppUserModelId('com.hoxxvii.masterfolder')
 
   // F12 opens DevTools in development; reload shortcuts are off in the built app.
@@ -52,9 +59,34 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  try {
+    await ensureDataFolder(DATA_FOLDER)
+  } catch (error) {
+    dialog.showErrorBox(
+      'Master Folder could not open your files',
+      `The folder "${DATA_FOLDER}" could not be created or opened.\n\n${error}`
+    )
+    app.quit()
+    return
+  }
+
+  registerApi(DATA_FOLDER)
   createWindow()
-})
+}
 
 app.on('window-all-closed', () => {
   app.quit()
 })
+
+// Two running copies could overwrite each other's changes, so a second one only
+// brings the first to the front.
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', () => {
+    const [window] = BrowserWindow.getAllWindows()
+    if (window?.isMinimized()) window.restore()
+    window?.focus()
+  })
+  start()
+} else {
+  app.quit()
+}
