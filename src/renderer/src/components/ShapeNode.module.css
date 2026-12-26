@@ -3,24 +3,30 @@
   display: block;
   width: 100%;
   height: 100%;
-  /* Half of the outline is outside the item. */
-  overflow: visible;
 }
 
-.selected {
-  stroke: var(--selection);
-  stroke-width: 1px;
-}
-
-/* The corners resize the shape. They are not visible, but they change the pointer. */
-.corner {
-  width: 12px;
-  height: 12px;
-  border: none;
-  background: none;
-}
-
-/* The library also resizes from the sides, which are for connecting shapes. */
+/* The box around a selected shape. The sides do not resize it, because they are for
+   connecting shapes. */
 .side {
-  display: none;
+  border-color: var(--selection);
+  /* On whole pixels, so the lines are sharp. The same goes for the corners. */
+  transform: none;
+  pointer-events: none;
+}
+
+/* The squares at the corners of the box, which resize the shape. */
+.corner {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--selection);
+  border-radius: 0;
+  background: var(--bwhite-1);
+  translate: -3px -3px;
+}
+
+/* A larger area to grab. */
+.corner::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
 }
