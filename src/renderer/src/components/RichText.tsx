@@ -1,8 +1,18 @@
 import { useState } from 'react'
-import { getSchema, type Extensions, type JSONContent } from '@tiptap/core'
+import { getSchema, isTextSelection, type Extensions, type JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
+import { BubbleMenu } from '@tiptap/react/menus'
 import { editorExtensions } from '../lib/editorExtensions'
 import styles from './RichText.module.css'
+import TextToolbar from './TextToolbar'
+
+// Just below the selected text, or above it near the bottom of the window.
+const TOOLBAR_POSITION = {
+  placement: 'bottom-start',
+  offset: 18,
+  flip: { padding: 8 },
+  shift: { padding: 8 }
+} as const
 
 interface RichTextProps {
   /** The saved text, or null for a new document. Only read when the page opens. */
@@ -54,7 +64,21 @@ function WritingArea({ content, extensions, onChange }: WritingAreaProps): React
     onUpdate: ({ editor }) => onChange(editor.getJSON())
   })
 
-  return <EditorContent editor={editor} />
+  return (
+    <>
+      <BubbleMenu
+        editor={editor}
+        options={TOOLBAR_POSITION}
+        // Not for a clicked image, which has no text to format.
+        shouldShow={({ editor, state }) =>
+          editor.isEditable && isTextSelection(state.selection) && !state.selection.empty
+        }
+      >
+        <TextToolbar editor={editor} />
+      </BubbleMenu>
+      <EditorContent editor={editor} />
+    </>
+  )
 }
 
 /** The editor silently drops text it does not understand, so that is checked first. */
