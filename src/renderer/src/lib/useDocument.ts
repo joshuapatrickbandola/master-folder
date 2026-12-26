@@ -1,0 +1,145 @@
+// Loads an open document, and saves its edits even after its tab is left or closed.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Doc } from '../../../shared/types'
+import { createAutosave, type Autosave } from './autosave'
+import { messageOf } from './useLibrary'
+
+export interface OpenDocument {
+  /** Null until it is loaded, or if it could not be read. */
+  doc: Doc | null
+  /** Why the document could not be read, in plain text, or null. */
+  error: string | null
+  /** Changes part of the document and saves it. */
+  edit: (changes: Partial<Doc>) => void
+}
+
+interface Entry {
+  autosave: Autosave
+  /** Where the document was last seen on disk. */
+  path: string
+}
+
+// Kept outside the page, so edits that could not be saved survive a change of tab.
+const entries = new Map<string, Entry>()
+
+interface UseDocumentOptions {
+  id: string
+  /** From the latest scan, so it follows a move or rename. */
+  path: string
+  /** Scans the disk again, which updates the sidebar and tabs after a save. */
+  refresh: () => Promise<void>
+  /** Shows a problem with saving, or clears it for null. */
+  onSaveError: (message: string | null) => void
+}
+
+/** Give the component a key with the document's id, so each document starts fresh. */
+export function useDocument({ id, path, refresh, onSaveError }: UseDocumentOptions): OpenDocument {
+  const [doc, setDoc] = useState<Doc | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const latest = useRef<Doc | null>(null)
+
+  // Runs before the document is read below, so a moved document is found.
+  useEffect(() => {
+    const entry = entries.get(id)
+    if (entry) {
+      entry.path = path
+      entry.autosave.setPath(path)
+    } else {
+      entries.set(id, createEntry(path, refresh, onSaveError))
+    }
+  }, [id, path, refresh, onSaveError])
+
+  useEffect(() => {
+    let active = true
+    const entry = entries.get(id)
+    if (!entry) return
+
+    async function load(entry: Entry): Promise<void> {
+      // A save from the last visit must finish first, or an older version is read.
+      await entry.autosave.flush()
+      const loaded = entry.autosave.unsaved() ?? (await window.api.readDoc(entry.path))
+      if (!active) return
+      latest.current = loaded
+      setDoc(loaded)
+    }
+    load(entry).catch((problem) => active && setError(messageOf(problem)))
+
+    return () => {
+      active = false
+      entry.autosave.flush()
+    }
+  }, [id])
+
+  const edit = useCallback<OpenDocument['edit']>(
+    (changes) => {
+      if (!latest.current) return
+      const next = { ...latest.current, ...changes } as Doc
+      latest.current = next
+      setDoc(next)
+      entries.get(id)?.autosave.edit(next)
+    },
+    [id]
+  )
+
+  return { doc, error, edit }
+}
+
+/** Saves the last edits before the window closes. Use it once, for the whole app. */
+export function useSaveBeforeClosing(): void {
+  useEffect(() => {
+    let leaving = false
+
+    async function saveAndClose(): Promise<void> {
+      const results = await Promise.all(
+        [...entries.values()].map((entry) => entry.autosave.flush())
+      )
+      if (
+        results.every(Boolean) ||
+        window.confirm('Your last changes could not be saved. Close anyway and lose them?')
+      ) {
+        leaving = true
+        window.close()
+      }
+    }
+
+    function handleClose(event: BeforeUnloadEvent): void {
+      if (leaving || ![...entries.values()].some((entry) => entry.autosave.unsaved())) return
+      // Keeps the window open until the save is done.
+      event.preventDefault()
+      saveAndClose()
+    }
+
+    window.addEventListener('beforeunload', handleClose)
+    return () => window.removeEventListener('beforeunload', handleClose)
+  }, [])
+}
+
+function createEntry(
+  path: string,
+  refresh: () => Promise<void>,
+  onSaveError: (message: string | null) => void
+): Entry {
+  const entry: Entry = {
+    path,
+    autosave: createAutosave({
+      path,
+      save: async (path, doc) => {
+        const saved = await window.api.saveDoc(path, doc)
+        // Finishes the scan first, so a new file name is known when the save is done.
+        await refresh()
+        return saved
+      },
+      onSaved: (saved) => {
+        entry.path = saved.path
+        onSaveError(null)
+      },
+      onError: (problem) => {
+        console.error(problem)
+        onSaveError(
+          `Your last changes are not saved yet. Trying again every few seconds. (${messageOf(problem)})`
+        )
+      }
+    })
+  }
+  return entry
+}
