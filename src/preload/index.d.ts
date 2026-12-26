@@ -1,8 +1,8 @@
-import { ElectronAPI } from '@electron-toolkit/preload'
+export {}
 
 declare global {
   interface Window {
-    electron: ElectronAPI
+    // Matches the object exposed in index.ts. Typed in Phase 1.
     api: unknown
   }
 }
