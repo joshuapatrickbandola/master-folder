@@ -66,7 +66,10 @@ function TabStrip({ docs, active, onSelect, onClose, children }: TabStripProps):
           )
         })}
       </nav>
-      <div className={styles.surface}>{children}</div>
+      {/* The key makes each document start at the top instead of where the last one was. */}
+      <div key={active} className={styles.surface}>
+        {children}
+      </div>
     </div>
   )
 }
