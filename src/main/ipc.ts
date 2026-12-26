@@ -1,8 +1,10 @@
 // Answers requests from the page. The storage code checks every path it is given.
 import { ipcMain, shell } from 'electron'
 import { API_METHODS, apiChannel, type Api, type MovedItem } from '../shared/api'
+import { imageUrl } from './imageProtocol'
 import { createDoc, readDoc, saveDoc } from './storage/documents'
 import { createFolder, deleteItem, moveItem, renameFolder, scanFolders } from './storage/folders'
+import { addImage } from './storage/images'
 import { movePinnedFolder, readState, writeState } from './storage/state'
 
 export function registerApi(dataFolder: string): void {
@@ -23,6 +25,7 @@ export function registerApi(dataFolder: string): void {
     createDoc: (type, folder) => createDoc(dataFolder, type, folder),
     readDoc: (path) => readDoc(dataFolder, path),
     saveDoc: (path, doc) => saveDoc(dataFolder, path, doc),
+    addImage: async (docId, name, data) => imageUrl(await addImage(dataFolder, docId, name, data)),
 
     createFolder: (parent, name) => createFolder(dataFolder, parent, name),
     renameFolder: (path, name) => withPins(path, renameFolder(dataFolder, path, name)),

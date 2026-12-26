@@ -21,6 +21,8 @@ export interface Api {
   createDoc(type: DocType, folder: string): Promise<OpenedDoc>
   readDoc(path: string): Promise<Doc>
   saveDoc(path: string, doc: Doc): Promise<OpenedDoc>
+  /** Saves a copy of an image for a document and returns the address that shows it. */
+  addImage(docId: string, name: string, data: Uint8Array): Promise<string>
 
   /** Returns the path of the new folder. */
   createFolder(parent: string, name: string): Promise<string>
@@ -40,6 +42,7 @@ const METHODS: Record<keyof Api, true> = {
   createDoc: true,
   readDoc: true,
   saveDoc: true,
+  addImage: true,
   createFolder: true,
   renameFolder: true,
   moveItem: true,
