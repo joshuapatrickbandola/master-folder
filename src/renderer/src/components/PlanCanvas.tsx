@@ -200,7 +200,6 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
           panOnDrag={MIDDLE_BUTTON}
           zoomOnDoubleClick={false}
           minZoom={0.25}
-          proOptions={{ hideAttribution: true }}
         >
           <ViewportPortal>
             <div className={styles.header}>
