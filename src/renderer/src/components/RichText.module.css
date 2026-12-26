@@ -1,6 +1,8 @@
 /* The writing area. Its text comes from the editor, so elements are styled by tag. */
+/* The space above includes the header's own margin, as the two overlap. */
 .content {
   min-height: 40vh;
+  margin-top: 19px;
   outline: none;
   font: var(--type-body);
   overflow-wrap: anywhere;
@@ -10,8 +12,8 @@
   margin-top: 19px;
 }
 
-/* Shown by the editor while there is no text. */
-.content p[data-placeholder]::before {
+/* The editor adds this class while the whole document is empty. */
+.content p:global(.is-editor-empty)::before {
   float: left;
   height: 0;
   color: var(--bblack-5);
