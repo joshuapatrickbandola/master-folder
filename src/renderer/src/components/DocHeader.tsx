@@ -9,6 +9,8 @@ interface DocHeaderProps {
   subtitle: string
   /** The folder that holds the document, such as "To do/MATA 2627". */
   folder: string
+  /** Something is written below, so an empty subtitle stops asking for one. */
+  hasBody: boolean
   /** Puts the cursor in the title when the page opens. */
   hasCursor: boolean
   onEdit: (changes: { title?: string; subtitle?: string }) => void
@@ -21,6 +23,7 @@ function DocHeader({
   title,
   subtitle,
   folder,
+  hasBody,
   hasCursor,
   onEdit,
   onMove
@@ -57,7 +60,7 @@ function DocHeader({
       <div className={styles.row}>
         <textarea
           ref={subtitleField}
-          className={styles.subtitle}
+          className={hasBody ? `${styles.subtitle} ${styles.quiet}` : styles.subtitle}
           rows={1}
           aria-label="Subtitle"
           placeholder="Add a subtitle"

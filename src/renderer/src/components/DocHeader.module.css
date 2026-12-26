@@ -37,6 +37,11 @@
   color: var(--bblack-5);
 }
 
+/* The empty space stays, and shows what it is for when it is pointed at or used. */
+.quiet:not(:hover, :focus)::placeholder {
+  color: transparent;
+}
+
 .folder {
   display: flex;
   flex: none;

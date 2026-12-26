@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { messageOf } from '../../../shared/messages'
 import type { DocSummary, FolderNode } from '../../../shared/types'
+import { hasBody } from '../lib/hasBody'
 import { moveTargets, type Item } from '../lib/items'
 import { useDocument } from '../lib/useDocument'
 import DocHeader from './DocHeader'
@@ -71,6 +72,7 @@ function DocPage({
 
   const header = (
     <DocHeader
+      hasBody={hasBody(doc)}
       hasCursor={isNew && doc.type === 'plan'}
       title={doc.title}
       subtitle={doc.subtitle}
