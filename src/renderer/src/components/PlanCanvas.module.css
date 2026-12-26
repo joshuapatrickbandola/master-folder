@@ -1,5 +1,8 @@
 /* The canvas of a plan fills the page. Its size sets the width of the header. */
+/* The line that is being drawn looks like a finished one. */
 .canvas {
+  --xy-connectionline-stroke: var(--bblack-2);
+
   container-type: size;
   height: 100%;
 }

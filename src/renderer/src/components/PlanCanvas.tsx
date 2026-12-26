@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  addEdge,
+  ConnectionLineType,
+  ConnectionMode,
   NodeToolbar,
   ReactFlow,
   ViewportPortal,
+  type Connection,
   type Edge,
+  type OnConnectEnd,
   type ReactFlowInstance,
   type Viewport
 } from '@xyflow/react'
 import '@xyflow/react/dist/base.css'
-import type { PlanEdge, PlanNode } from '../../../shared/types'
+import type { PlanEdge, PlanNode, Side } from '../../../shared/types'
 import {
   newPlanNode,
   SHAPE_COLORS,
@@ -21,6 +26,7 @@ import {
 } from '../lib/planCanvas'
 import AddMenu from './AddMenu'
 import ColorDots from './ColorDots'
+import Connector from './Connector'
 import styles from './PlanCanvas.module.css'
 import ShapeNode from './ShapeNode'
 
@@ -42,6 +48,7 @@ const HEADER_WIDTH = 712
 const MIN_MARGIN = 48
 
 const NODE_TYPES = { shape: ShapeNode }
+const EDGE_TYPES = { default: Connector }
 const MIDDLE_BUTTON = [1]
 // Not every keyboard has a Delete key that is easy to reach.
 const DELETE_KEYS = ['Delete', 'Backspace']
@@ -91,6 +98,25 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
     setNodes([...nodes.map((node) => ({ ...node, selected: false })), { ...added, selected: true }])
   }
 
+  function connect(connection: Connection): void {
+    setEdges((edges) => addEdge({ ...connection, id: crypto.randomUUID() }, edges))
+  }
+
+  /** A line dropped on a shape, but not on one of its dots, goes to the nearest side. */
+  const connectToNearest: OnConnectEnd = (event, { isValid, fromNode, fromHandle }) => {
+    if (isValid || !fromNode || !fromHandle?.id || !(event instanceof MouseEvent)) return
+    const { clientX, clientY } = event
+    const target = document.elementFromPoint(clientX, clientY)?.closest('.react-flow__node-shape')
+    const id = target?.getAttribute('data-id')
+    if (!target || !id || id === fromNode.id) return
+    connect({
+      source: fromNode.id,
+      sourceHandle: fromHandle.id,
+      target: id,
+      targetHandle: nearestSide(target.getBoundingClientRect(), clientX, clientY)
+    })
+  }
+
   const selected = nodes.filter((node) => node.selected)
   const shape = selected.length === 1 && selected[0].type === 'shape' ? selected[0] : null
 
@@ -112,12 +138,19 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
+          edgeTypes={EDGE_TYPES}
           onInit={setFlow}
           onNodesChange={(changes) => setNodes((nodes) => changes.applyTo(nodes))}
           onEdgesChange={(changes) => setEdges((edges) => changes.applyTo(edges))}
           onPaneClick={({ clientX, clientY }) => {
             if (!onlyCloses.current) setMenu({ x: clientX, y: clientY })
           }}
+          connectionMode={ConnectionMode.Loose}
+          connectionLineType={ConnectionLineType.SmoothStep}
+          connectOnClick={false}
+          isValidConnection={({ source, target }) => source !== target}
+          onConnect={connect}
+          onConnectEnd={connectToNearest}
           nodeDragThreshold={0}
           deleteKeyCode={DELETE_KEYS}
           panOnScroll
@@ -142,6 +175,17 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
       )}
     </div>
   )
+}
+
+function nearestSide({ x, y, width, height }: DOMRect, atX: number, atY: number): Side {
+  const middles: [Side, number, number][] = [
+    ['top', x + width / 2, y],
+    ['right', x + width, y + height / 2],
+    ['bottom', x + width / 2, y + height],
+    ['left', x, y + height / 2]
+  ]
+  const distances = middles.map(([, sideX, sideY]) => Math.hypot(sideX - atX, sideY - atY))
+  return middles[distances.indexOf(Math.min(...distances))][0]
 }
 
 function startOf(page: HTMLElement): Viewport {

@@ -59,3 +59,37 @@
   inset: -4px;
   content: '';
 }
+
+/* The dots that connect shapes. Lines start and end at the middle of a dot, so it has
+   almost no size of its own. */
+.connect {
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  background: none;
+}
+
+/* What can be seen, and a larger area to grab. */
+.connect::before,
+.connect::after {
+  position: absolute;
+  content: '';
+}
+
+.connect::before {
+  inset: -8px;
+}
+
+.connect::after {
+  inset: -2px;
+  border-radius: 50%;
+  background: currentcolor;
+  opacity: 0;
+}
+
+/* Shown for a selected shape, and for one the pointer is on. */
+.selected::after,
+:global(.react-flow__node):hover > .connect::after {
+  opacity: 1;
+}
