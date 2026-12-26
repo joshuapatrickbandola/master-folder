@@ -25,8 +25,9 @@ function ContextMenu({ x, y, entries, onClose }: ContextMenuProps): React.JSX.El
     element.style.top = `${Math.max(EDGE, Math.min(y, window.innerHeight - height - EDGE))}px`
   }, [x, y, entries])
 
-  // Keyboard focus moves into the menu, then back to where it was.
-  useEffect(() => {
+  // Keyboard focus moves into the menu, then back to where it was. A layout effect gives
+  // it back before a dialog opened from the menu takes over.
+  useLayoutEffect(() => {
     const before = document.activeElement
     menu.current?.focus()
     return () => {
