@@ -1,43 +1,27 @@
-appId: com.electron.app
-productName: master-folder
-directories:
-  buildResources: build
+# How the Windows installer is made, with "npm run build:win". It ends up in dist/.
+
+# The same as the id in src/main/index.ts, so the taskbar groups its windows and shortcut.
+appId: com.hoxxvii.masterfolder
+productName: Master Folder
+
+# Only the built app. Notes, designs and settings for development stay out of it.
 files:
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
-asarUnpack:
-  - resources/**
+  - out/**
+  - package.json
+
 win:
-  executableName: master-folder
+  target: nsis
+
+# Installs for the current user, without asking for administrator rights. Uninstalling
+# leaves the user's files where they are.
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
+  oneClick: true
+  perMachine: false
   createDesktopShortcut: always
-mac:
-  entitlementsInherit: build/entitlements.mac.plist
-  extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-  notarize: false
-dmg:
-  artifactName: ${name}-${version}.${ext}
-linux:
-  target:
-    - AppImage
-    - snap
-    - deb
-  maintainer: electronjs.org
-  category: Utility
-appImage:
-  artifactName: ${name}-${version}.${ext}
+  deleteAppDataOnUninstall: false
+
+# The app has no parts that need to be compiled for Electron.
 npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates
+
+# The app never looks for updates online.
+publish: null
