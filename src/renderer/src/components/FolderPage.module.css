@@ -1,0 +1,113 @@
+/* Fills the page, so a right-click anywhere on it opens the menu. */
+.page {
+  isolation: isolate;
+  min-height: 100%;
+  padding: 85px 97px 48px 78px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 55px;
+}
+
+.breadcrumb {
+  min-width: 0;
+  font: var(--type-heading);
+  line-height: 58px;
+  overflow-wrap: anywhere;
+}
+
+.parent {
+  color: var(--bblack-4);
+}
+
+.parent button {
+  border-radius: 6px;
+  text-align: left;
+}
+
+.parent button:hover {
+  color: var(--bblack-3);
+}
+
+.hint {
+  color: var(--bblack-5);
+}
+
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 148px);
+  gap: 32px 44px;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  width: 148px;
+  font: var(--type-label);
+  line-height: 17px;
+}
+
+/* The background of a selected item reaches a little past it, without moving it. */
+.item::before {
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  border-radius: 18px;
+  content: '';
+}
+
+.item:hover::before,
+.item[aria-pressed='true']::before {
+  background: var(--bwhite-2);
+}
+
+.item:focus-visible {
+  outline: none;
+}
+
+.item:focus-visible::before {
+  outline: 1px solid var(--bblack-4);
+}
+
+/* Folder icons fill this space. Document icons sit slightly below its middle. */
+.icon {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 104px;
+}
+
+.docIcon {
+  padding-top: 23px;
+}
+
+.label {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* A document file that could not be read. */
+.unreadable {
+  color: var(--bblack-4);
+  cursor: default;
+}
+
+.unreadable .icon {
+  opacity: 0.3;
+}
+
+.parent button:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
