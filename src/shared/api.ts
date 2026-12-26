@@ -1,0 +1,56 @@
+// Everything the page can ask the main process to do, available as window.api.
+// Paths are relative to the data folder and use "/", such as "To do/MATA 2627".
+import type { AppState, Doc, DocType, FolderNode } from './types'
+
+export interface OpenedDoc {
+  /** Changes when the title changes, so always keep the latest one. */
+  path: string
+  doc: Doc
+}
+
+export interface MovedItem {
+  path: string
+  /** The app state with pinned folder paths updated. */
+  state: AppState
+}
+
+export interface Api {
+  /** The four root folders with everything inside them. */
+  scanFolders(): Promise<FolderNode[]>
+
+  createDoc(type: DocType, folder: string): Promise<OpenedDoc>
+  readDoc(path: string): Promise<Doc>
+  saveDoc(path: string, doc: Doc): Promise<OpenedDoc>
+
+  /** Returns the path of the new folder. */
+  createFolder(parent: string, name: string): Promise<string>
+  renameFolder(path: string, name: string): Promise<MovedItem>
+  /** Moves a document or folder within its own root folder. */
+  moveItem(path: string, toFolder: string): Promise<MovedItem>
+  /** Sends a document or folder to the Recycle Bin. */
+  deleteItem(path: string): Promise<void>
+
+  readState(): Promise<AppState>
+  writeState(state: AppState): Promise<void>
+}
+
+// A record, so TypeScript reports a function that is missing from this list.
+const METHODS: Record<keyof Api, true> = {
+  scanFolders: true,
+  createDoc: true,
+  readDoc: true,
+  saveDoc: true,
+  createFolder: true,
+  renameFolder: true,
+  moveItem: true,
+  deleteItem: true,
+  readState: true,
+  writeState: true
+}
+
+export const API_METHODS = Object.keys(METHODS) as (keyof Api)[]
+
+/** The message name that carries a request from the page to the main process. */
+export function apiChannel(method: keyof Api): string {
+  return `api:${method}`
+}
