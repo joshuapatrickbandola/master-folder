@@ -10,9 +10,14 @@ interface TextToolbarProps {
 
 type Menu = 'size' | 'colour'
 
+// Enough for the text sizes, which is the taller menu.
+const MENU_SPACE = 170
+
 /** The buttons for formatting selected text. The editor decides where it appears. */
 function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
   const [menu, setMenu] = useState<Menu | null>(null)
+  /** Near the bottom of the window, menus open above the toolbar instead of below it. */
+  const [opensUp, setOpensUp] = useState(false)
   const active = useEditorState({
     editor,
     selector: ({ editor }) => ({
@@ -48,8 +53,9 @@ function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
     return () => document.removeEventListener('keydown', closeOnEscape, true)
   }, [menu])
 
-  function toggleMenu(name: Menu): void {
+  function toggleMenu(name: Menu, button: HTMLElement): void {
     setMenu(menu === name ? null : name)
+    setOpensUp(button.getBoundingClientRect().bottom + MENU_SPACE > window.innerHeight)
   }
 
   function setSize(size: number): void {
@@ -65,6 +71,8 @@ function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
     else change.unsetHighlight().run()
     setMenu(null)
   }
+
+  const menuPosition = opensUp ? { top: 'auto', bottom: 'calc(100% + 8px)' } : undefined
 
   return (
     <div
@@ -123,12 +131,12 @@ function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
           title="Text size"
           aria-haspopup="menu"
           aria-expanded={menu === 'size'}
-          onClick={() => toggleMenu('size')}
+          onClick={(event) => toggleMenu('size', event.currentTarget)}
         >
           {active.size}px
         </button>
         {menu === 'size' && (
-          <div role="menu" aria-label="Text size" className={styles.menu}>
+          <div role="menu" aria-label="Text size" className={styles.menu} style={menuPosition}>
             {TEXT_SIZES.map((size) => (
               <button
                 key={size}
@@ -153,12 +161,12 @@ function TextToolbar({ editor }: TextToolbarProps): React.JSX.Element {
           title="Highlight"
           aria-haspopup="menu"
           aria-expanded={menu === 'colour'}
-          onClick={() => toggleMenu('colour')}
+          onClick={(event) => toggleMenu('colour', event.currentTarget)}
         >
           <span className={styles.dot} />
         </button>
         {menu === 'colour' && (
-          <div role="menu" aria-label="Highlight" className={styles.menu}>
+          <div role="menu" aria-label="Highlight" className={styles.menu} style={menuPosition}>
             <button
               type="button"
               role="menuitemradio"
