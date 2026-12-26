@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron'
+import { app, BrowserWindow, Menu, nativeTheme, screen, shell } from 'electron'
 import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { registerImageScheme, serveImages } from './imageProtocol'
@@ -25,7 +25,6 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 600,
     show: false,
-    autoHideMenuBar: true,
     backgroundColor: pageColor(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -58,6 +57,8 @@ function createWindow(): void {
 }
 
 async function start(): Promise<void> {
+  // Electron's own menu is hidden, but its shortcuts work: Ctrl+W would close the window.
+  Menu.setApplicationMenu(null)
   await app.whenReady()
   electronApp.setAppUserModelId('com.hoxxvii.masterfolder')
 

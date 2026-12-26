@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DocSummary, DocType, FolderNode } from '../../../shared/types'
-import { closeTab, openTab, tabDocs } from './tabs'
+import { closeTab, nextTab, openTab, tabDocs } from './tabs'
 
 function doc(id: string, type: DocType = 'todo'): DocSummary {
   return { id, type, title: id, path: `${id}.json`, updatedAt: '' }
@@ -48,6 +48,24 @@ describe('closeTab', () => {
   it('skips tabs that are not on screen', () => {
     const tabs = closeTab({ openTabs, activeTab: 'a' }, 'a', ['a', 'c'])
     expect(tabs).toEqual({ openTabs: ['b', 'c'], activeTab: 'c' })
+  })
+})
+
+describe('nextTab', () => {
+  const shown = ['a', 'b', 'c']
+
+  it('goes right or left, and around at the ends', () => {
+    expect(nextTab('a', shown, 1)).toBe('b')
+    expect(nextTab('c', shown, 1)).toBe('a')
+    expect(nextTab('b', shown, -1)).toBe('a')
+    expect(nextTab('a', shown, -1)).toBe('c')
+    expect(nextTab('a', ['a'], 1)).toBe('a')
+  })
+
+  it('starts at an end when no tab is in front', () => {
+    expect(nextTab(null, shown, 1)).toBe('a')
+    expect(nextTab(null, shown, -1)).toBe('c')
+    expect(nextTab(null, [], 1)).toBeNull()
   })
 })
 

@@ -30,6 +30,16 @@ export function closeTab({ openTabs, activeTab }: Tabs, id: string, shown: strin
 }
 
 /**
+ * The tab next to the one in front: to its right for step 1, or its left for -1. It goes
+ * around at the ends. From Home or a folder page it starts at the first or last tab.
+ */
+export function nextTab(activeTab: string | null, shown: string[], step: 1 | -1): string | null {
+  const index = activeTab === null ? -1 : shown.indexOf(activeTab)
+  if (index === -1) return shown.at(step === 1 ? 0 : -1) ?? null
+  return shown[(index + step + shown.length) % shown.length]
+}
+
+/**
  * The documents to show as tabs. Missing ones are left out but stay open, so they
  * return if they are restored from the Recycle Bin.
  */

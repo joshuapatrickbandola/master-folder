@@ -8,7 +8,9 @@ const SHORTCUTS = [
   ['Redo', 'Ctrl + Shift + Z'],
   ['Bold, italic, underline', 'Ctrl + B, I, U'],
   ['Add an image', '/img'],
-  ['Zoom in a plan', 'Ctrl + scroll']
+  ['Zoom in a plan', 'Ctrl + scroll'],
+  ['Next tab', 'Ctrl + Tab'],
+  ['Close tab', 'Ctrl + W']
 ]
 
 /** What the app is, and what is good to know about it. */

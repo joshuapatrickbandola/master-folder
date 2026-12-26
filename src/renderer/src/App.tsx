@@ -9,10 +9,11 @@ import Message from './components/Message'
 import SettingsDialog from './components/SettingsDialog'
 import Sidebar from './components/Sidebar'
 import TabStrip from './components/TabStrip'
-import { closeTab, openTab, tabDocs, type Tabs } from './lib/tabs'
+import { closeTab, nextTab, openTab, tabDocs, type Tabs } from './lib/tabs'
 import { findFolder } from './lib/tree'
 import { useSaveBeforeClosing } from './lib/useDocument'
 import { useLibrary } from './lib/useLibrary'
+import { useTabShortcuts } from './lib/useTabShortcuts'
 
 /** The page behind the tabs. A null path is the page with the root folders. */
 type View = { kind: 'home' } | { kind: 'folder'; path: string | null }
@@ -68,6 +69,24 @@ function App(): React.JSX.Element | null {
     }
   }
 
+  const docs = tabDocs(tree ?? [], tabs.openTabs)
+  const shownTabs = docs.map(({ id }) => id)
+  const doc = docs.find(({ id }) => id === tabs.activeTab)
+
+  function close(id: string): void {
+    const next = closeTab(tabs, id, shownTabs)
+    if (next.activeTab === null && docs.length === 1) setView({ kind: 'home' })
+    setTabs(next)
+  }
+
+  useTabShortcuts({
+    onClose: () => doc && close(doc.id),
+    onMove: (step) => {
+      const next = nextTab(doc?.id ?? null, shownTabs, step)
+      if (next) openDoc(next)
+    }
+  })
+
   const message = actionError ?? saveError ?? error
   // Wait for both, so the sidebar does not appear empty and then fill in.
   const ready = message !== null || (tree !== null && state !== null)
@@ -76,18 +95,6 @@ function App(): React.JSX.Element | null {
   // A page whose file or folder is gone falls back to Home.
   const folder = view.kind === 'folder' && view.path ? findFolder(tree ?? [], view.path) : null
   const showsFolders = view.kind === 'folder' && (view.path === null || folder !== null)
-  const docs = tabDocs(tree ?? [], tabs.openTabs)
-  const doc = docs.find(({ id }) => id === tabs.activeTab)
-
-  function close(id: string): void {
-    const next = closeTab(
-      tabs,
-      id,
-      docs.map((doc) => doc.id)
-    )
-    if (next.activeTab === null && docs.length === 1) setView({ kind: 'home' })
-    setTabs(next)
-  }
 
   const page = doc ? (
     <DocPage
