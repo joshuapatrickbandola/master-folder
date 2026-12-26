@@ -2,6 +2,7 @@
 design/
 /typeface/
 *.md
+!/README.md
 
 # Installed packages and build output
 node_modules/
