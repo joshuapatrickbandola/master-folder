@@ -1,30 +1,49 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ROOT_FOLDERS, type DocType } from '../../shared/types'
 import styles from './App.module.css'
+import DocPage from './components/DocPage'
 import FolderView from './components/FolderView'
 import Home from './components/Home'
 import Sidebar from './components/Sidebar'
-import { docsOfType, findFolder } from './lib/tree'
+import TabStrip from './components/TabStrip'
+import { closeTab, openTab, tabDocs, type Tabs } from './lib/tabs'
+import { findFolder } from './lib/tree'
+import { useSaveBeforeClosing } from './lib/useDocument'
 import { useLibrary } from './lib/useLibrary'
 
-/**
- * The open page. A null path is the page with the root folders. Documents are found
- * by id, because their path can change.
- */
-type View =
-  | { kind: 'home' }
-  | { kind: 'folder'; path: string | null }
-  | { kind: 'doc'; type: DocType; id: string }
+/** The page behind the tabs. A null path is the page with the root folders. */
+type View = { kind: 'home' } | { kind: 'folder'; path: string | null }
 
 function App(): React.JSX.Element | null {
   const { tree, state, error, refresh, updateState } = useLibrary()
   const [view, setView] = useState<View>({ kind: 'home' })
   const [actionError, setActionError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  // Used only if the app state could not be loaded, so documents still open.
+  const [unsavedTabs, setUnsavedTabs] = useState<Tabs>({ openTabs: [], activeTab: null })
   const creating = useRef(false)
+  useSaveBeforeClosing()
 
-  function open(next: View): void {
-    setView(next)
+  const tabs: Tabs = state ?? unsavedTabs
+  // Creating a document takes a moment, and the tabs can change in the meantime.
+  const latestTabs = useRef(tabs)
+  useEffect(() => {
+    latestTabs.current = tabs
+  })
+
+  function setTabs({ openTabs, activeTab }: Tabs): void {
+    if (state) updateState({ openTabs, activeTab })
+    else setUnsavedTabs({ openTabs, activeTab })
     setActionError(null)
+  }
+
+  function openDoc(id: string): void {
+    setTabs(openTab(latestTabs.current, id))
+  }
+
+  function openView(next: View): void {
+    setView(next)
+    setTabs({ ...latestTabs.current, activeTab: null })
   }
 
   async function createDoc(type: DocType, folder: string = ROOT_FOLDERS[type]): Promise<void> {
@@ -34,7 +53,7 @@ function App(): React.JSX.Element | null {
     try {
       const { doc } = await window.api.createDoc(type, folder)
       await refresh()
-      open({ kind: 'doc', type, id: doc.id })
+      openDoc(doc.id)
     } catch (problem) {
       console.error(problem)
       setActionError(
@@ -45,7 +64,7 @@ function App(): React.JSX.Element | null {
     }
   }
 
-  const message = actionError ?? error
+  const message = actionError ?? saveError ?? error
   // Wait for both, so the sidebar does not appear empty and then fill in.
   const ready = message !== null || (tree !== null && state !== null)
   if (!ready) return null
@@ -53,52 +72,69 @@ function App(): React.JSX.Element | null {
   // A page whose file or folder is gone falls back to Home.
   const folder = view.kind === 'folder' && view.path ? findFolder(tree ?? [], view.path) : null
   const showsFolders = view.kind === 'folder' && (view.path === null || folder !== null)
-  const doc =
-    view.kind === 'doc'
-      ? docsOfType(tree ?? [], view.type).find(({ id }) => id === view.id)
-      : undefined
+  const docs = tabDocs(tree ?? [], tabs.openTabs)
+  const doc = docs.find(({ id }) => id === tabs.activeTab)
+
+  function close(id: string): void {
+    const next = closeTab(
+      tabs,
+      id,
+      docs.map((doc) => doc.id)
+    )
+    if (next.activeTab === null && docs.length === 1) setView({ kind: 'home' })
+    setTabs(next)
+  }
+
+  const page = doc ? (
+    <DocPage
+      key={doc.id}
+      summary={doc}
+      tree={tree ?? []}
+      refresh={refresh}
+      onError={setActionError}
+      onSaveError={setSaveError}
+    />
+  ) : showsFolders ? (
+    <FolderView
+      tree={tree ?? []}
+      folder={folder}
+      pins={state?.pins ?? null}
+      onOpenFolder={(path) => openView({ kind: 'folder', path })}
+      onOpen={(item) =>
+        item.kind === 'folder'
+          ? openView({ kind: 'folder', path: item.folder.path })
+          : openDoc(item.doc.id)
+      }
+      onCreateDoc={createDoc}
+      onPinsChange={(pins) => updateState({ pins })}
+      refresh={refresh}
+      onError={setActionError}
+    />
+  ) : (
+    <Home onCreate={createDoc} />
+  )
 
   return (
     <div className={styles.app}>
       <Sidebar
         tree={tree ?? []}
         pins={state?.pins ?? []}
-        currentPath={folder?.path ?? doc?.path ?? null}
+        currentPath={doc?.path ?? folder?.path ?? null}
         collapsed={state?.sidebarCollapsed ?? false}
         onToggle={() => updateState({ sidebarCollapsed: !state?.sidebarCollapsed })}
-        onOpenHome={() => open({ kind: 'home' })}
+        onOpenHome={() => openView({ kind: 'home' })}
         onCreate={createDoc}
-        onOpenFolder={(path) => open({ kind: 'folder', path })}
-        onOpenDoc={({ type, id }) => open({ kind: 'doc', type, id })}
+        onOpenFolder={(path) => openView({ kind: 'folder', path })}
+        onOpenDoc={({ id }) => openDoc(id)}
       />
 
       <main className={styles.page}>
-        {showsFolders ? (
-          <FolderView
-            tree={tree ?? []}
-            folder={folder}
-            pins={state?.pins ?? null}
-            onOpenFolder={(path) => open({ kind: 'folder', path })}
-            onOpen={(item) =>
-              open(
-                item.kind === 'folder'
-                  ? { kind: 'folder', path: item.folder.path }
-                  : { kind: 'doc', type: item.doc.type, id: item.doc.id }
-              )
-            }
-            onCreateDoc={createDoc}
-            onPinsChange={(pins) => updateState({ pins })}
-            refresh={refresh}
-            onError={setActionError}
-          />
-        ) : doc ? (
-          // A placeholder until document pages are built.
-          <div className={styles.placeholder}>
-            <h1>{doc.title}</h1>
-            <p>{doc.path}</p>
-          </div>
+        {docs.length > 0 ? (
+          <TabStrip docs={docs} active={doc?.id ?? null} onSelect={openDoc} onClose={close}>
+            {page}
+          </TabStrip>
         ) : (
-          <Home onCreate={createDoc} />
+          page
         )}
       </main>
 
