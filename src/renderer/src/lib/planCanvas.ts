@@ -1,6 +1,6 @@
 // Turns the items of a saved plan into what the canvas library works with, and back.
 import type { Edge, Node } from '@xyflow/react'
-import type { PlanEdge, PlanNode, ShapeKind, Side } from '../../../shared/types'
+import type { PlanEdge, PlanNode, Point, ShapeKind, Side } from '../../../shared/types'
 
 export type ShapeNode = Node<{ shape: ShapeKind; color: string; text: string }, 'shape'>
 export type NotepadNode = Node<{ content: unknown }, 'notepad'>
@@ -78,16 +78,20 @@ function sizeOf(node: CanvasNode, usual: { w: number; h: number }): { w: number;
 }
 
 /** The handles of a shape are named after its sides. */
-export function toCanvasEdge({ id, from, fromSide, to, toSide }: PlanEdge): Edge {
-  return { id, source: from, sourceHandle: fromSide, target: to, targetHandle: toSide }
+export function toCanvasEdge({ id, from, fromSide, to, toSide, bends }: PlanEdge): Edge {
+  const ends = { source: from, sourceHandle: fromSide, target: to, targetHandle: toSide }
+  return { id, ...ends, data: { bends } }
 }
 
-export function toPlanEdge({ id, source, sourceHandle, target, targetHandle }: Edge): PlanEdge {
+export function toPlanEdge(edge: Edge): PlanEdge {
+  const { id, source, sourceHandle, target, targetHandle, data } = edge
+  const bends = data?.bends as Point[] | undefined
   return {
     id,
     from: source,
     fromSide: sourceHandle as Side,
     to: target,
-    toSide: targetHandle as Side
+    toSide: targetHandle as Side,
+    ...(bends && { bends })
   }
 }

@@ -19,3 +19,33 @@
   border-radius: 50%;
   background: var(--bblack-2);
 }
+
+/* In the middle of a part that can be moved. */
+.handle {
+  position: absolute;
+  z-index: 1001;
+  border-radius: 3px;
+  background: var(--selection);
+  pointer-events: all;
+}
+
+.upright {
+  width: 6px;
+  height: 20px;
+  margin: -10px 0 0 -3px;
+  cursor: ew-resize;
+}
+
+.level {
+  width: 20px;
+  height: 6px;
+  margin: -3px 0 0 -10px;
+  cursor: ns-resize;
+}
+
+/* A larger area to grab. */
+.handle::after {
+  position: absolute;
+  inset: -6px;
+  content: '';
+}

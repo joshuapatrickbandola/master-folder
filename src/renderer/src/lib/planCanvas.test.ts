@@ -72,6 +72,23 @@ it('saves items moved and resized on the canvas', () => {
 it('keeps which sides a line connects', () => {
   const edge: PlanEdge = { id: 'e', from: 'a', fromSide: 'bottom', to: 'b', toSide: 'top' }
   expect(toPlanEdge({ ...toCanvasEdge(edge), selected: true })).toEqual(edge)
+  // A line nobody moved must not change just by opening the plan.
+  expect(JSON.stringify(toPlanEdge(toCanvasEdge(edge)))).toBe(JSON.stringify(edge))
+})
+
+it('keeps the corners of a line that was moved', () => {
+  const edge: PlanEdge = {
+    id: 'e',
+    from: 'a',
+    fromSide: 'right',
+    to: 'b',
+    toSide: 'left',
+    bends: [
+      { x: 50, y: 0 },
+      { x: 50, y: 90 }
+    ]
+  }
+  expect(toPlanEdge(toCanvasEdge(edge))).toEqual(edge)
 })
 
 it('makes new items at a place, with their own ids', () => {
