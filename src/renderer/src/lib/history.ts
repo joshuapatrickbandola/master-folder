@@ -18,11 +18,13 @@ export function startHistory<T>(present: T): History<T> {
 
 /**
  * Adds a change as a step that can be undone. Changes in a row with the same group,
- * such as the letters typed into one notepad, become a single step.
+ * such as the letters typed into one notepad, become a single step. If they end where they
+ * started, there is nothing to undo, so the step is dropped.
  */
 export function record<T>(history: History<T>, next: T, group: string | null = null): History<T> {
   if (next === history.present) return history
   const continues = group !== null && group === history.group
+  if (continues && next === history.past.at(-1)) return { ...undo(history), future: [] }
   const past = continues ? history.past : [...history.past, history.present].slice(-MAX_STEPS)
   return { past, present: next, future: [], group }
 }
