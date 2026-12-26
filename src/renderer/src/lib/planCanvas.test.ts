@@ -1,0 +1,85 @@
+import { NodeChangeset } from '@xyflow/react'
+import { expect, it } from 'vitest'
+import type { PlanEdge, PlanNode } from '../../../shared/types'
+import {
+  newPlanNode,
+  SHAPE_COLORS,
+  toCanvasEdge,
+  toCanvasNode,
+  toPlanEdge,
+  toPlanNode,
+  type CanvasNode
+} from './planCanvas'
+
+const shape: PlanNode = {
+  id: 'a',
+  x: -5.5,
+  y: 2,
+  kind: 'shape',
+  shape: 'pentagon',
+  w: 90,
+  h: 70,
+  color: '#333333'
+}
+const notepad: PlanNode = {
+  id: 'b',
+  x: 1,
+  y: 2,
+  kind: 'notepad',
+  w: 200,
+  h: 130,
+  content: { type: 'doc', content: [{ type: 'paragraph' }] }
+}
+const text: PlanNode = { id: 'c', x: 0, y: 0, kind: 'text', content: null }
+const comment: PlanNode = { id: 'd', x: 9, y: 9, kind: 'comment', text: 'hi', collapsed: true }
+const nodes = [shape, notepad, text, comment]
+
+it.each(nodes)('keeps everything about a $kind', (node) => {
+  expect(toPlanNode(toCanvasNode(node))).toEqual(node)
+})
+
+it('does not save what is only true while the plan is open', () => {
+  const open = { selected: true, dragging: true, measured: { width: 3, height: 3 } }
+  for (const node of nodes) {
+    expect(toPlanNode({ ...toCanvasNode(node), ...open })).toEqual(node)
+  }
+})
+
+it('saves items moved and resized on the canvas', () => {
+  const changes = new NodeChangeset<CanvasNode>([
+    { id: 'a', type: 'position', position: { x: 7, y: 8 } },
+    {
+      id: 'a',
+      type: 'dimensions',
+      dimensions: { width: 300, height: 40 },
+      setAttributes: true
+    },
+    // Sent when the size of a text is measured, which is not saved.
+    { id: 'c', type: 'dimensions', dimensions: { width: 30, height: 14 } }
+  ])
+  const changed = changes.applyTo(nodes.map(toCanvasNode)).map(toPlanNode)
+  expect(changed).toEqual([{ ...shape, x: 7, y: 8, w: 300, h: 40 }, notepad, text, comment])
+})
+
+it('keeps which sides a line connects', () => {
+  const edge: PlanEdge = { id: 'e', from: 'a', fromSide: 'bottom', to: 'b', toSide: 'top' }
+  expect(toPlanEdge({ ...toCanvasEdge(edge), selected: true })).toEqual(edge)
+})
+
+it('makes new items at a place, with their own ids', () => {
+  const place = { x: 3, y: 4 }
+  const color = SHAPE_COLORS[0]
+  expect(newPlanNode({ kind: 'shape', shape: 'circle', color }, place)).toEqual({
+    id: expect.any(String),
+    ...place,
+    kind: 'shape',
+    shape: 'circle',
+    w: 181,
+    h: 125,
+    color: '#aaaaaa'
+  })
+  expect(newPlanNode({ kind: 'notepad' }, place)).toMatchObject({ ...place, w: 150, h: 120 })
+  expect(newPlanNode({ kind: 'text' }, place)).toMatchObject({ ...place, content: null })
+  expect(newPlanNode({ kind: 'comment' }, place)).toMatchObject({ text: '', collapsed: false })
+  expect(newPlanNode({ kind: 'text' }, place).id).not.toBe(newPlanNode({ kind: 'text' }, place).id)
+})
