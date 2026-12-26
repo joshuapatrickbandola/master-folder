@@ -1,6 +1,6 @@
 /* The canvas of a plan fills the page. Its size sets the width of the header. */
-/* The line that is being drawn looks like a finished one. */
 .canvas {
+  /* The line that is being drawn looks like a finished one. */
   --xy-connectionline-stroke: var(--bblack-2);
   --xy-background-color: transparent;
 
@@ -23,6 +23,21 @@
 
 .hint {
   color: var(--bblack-5);
+}
+
+/* An item or line reached with the keyboard. A selected item has its own box. */
+.canvas :global(.react-flow__node:focus-visible),
+.canvas :global(.react-flow__edge:focus-visible) {
+  outline: none;
+}
+
+.canvas :global(.react-flow__node:focus-visible:not(.selected)) {
+  outline: 2px solid var(--selection);
+  outline-offset: 3px;
+}
+
+.canvas :global(.react-flow__edge:focus-visible .react-flow__edge-path) {
+  stroke: var(--selection);
 }
 
 /* The link to the makers of the canvas, away from the rounded corner of the page. */
