@@ -1,0 +1,153 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  NodeToolbar,
+  ReactFlow,
+  ViewportPortal,
+  type Edge,
+  type ReactFlowInstance,
+  type Viewport
+} from '@xyflow/react'
+import '@xyflow/react/dist/base.css'
+import type { PlanEdge, PlanNode } from '../../../shared/types'
+import {
+  newPlanNode,
+  SHAPE_COLORS,
+  toCanvasEdge,
+  toCanvasNode,
+  toPlanEdge,
+  toPlanNode,
+  type CanvasNode,
+  type NewItem
+} from '../lib/planCanvas'
+import AddMenu from './AddMenu'
+import ColorDots from './ColorDots'
+import styles from './PlanCanvas.module.css'
+import ShapeNode from './ShapeNode'
+
+export interface PlanContent {
+  nodes: PlanNode[]
+  edges: PlanEdge[]
+}
+
+interface PlanCanvasProps {
+  /** The saved plan. Only read when the page opens. */
+  plan: PlanContent
+  /** The title, subtitle and folder button, which move with the canvas. */
+  header: ReactNode
+  onChange: (plan: PlanContent) => void
+}
+
+// The header starts in the same place as in other documents.
+const HEADER_WIDTH = 712
+const MIN_MARGIN = 48
+
+const NODE_TYPES = { shape: ShapeNode }
+const MIDDLE_BUTTON = [1]
+
+/** The canvas of a plan. Click it to add something, scroll to move around. */
+function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Element {
+  const [nodes, setNodes] = useState<CanvasNode[]>(() => plan.nodes.map(toCanvasNode))
+  const [edges, setEdges] = useState<Edge[]>(() => plan.edges.map(toCanvasEdge))
+  const [start, setStart] = useState<Viewport | null>(null)
+  const [flow, setFlow] = useState<ReactFlowInstance<CanvasNode, Edge> | null>(null)
+  const [color, setColor] = useState(SHAPE_COLORS[0])
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+
+  // The canvas is added once the size of the page is known, so it opens in place.
+  const measure = useCallback((page: HTMLDivElement | null) => {
+    if (page) setStart((start) => start ?? startOf(page))
+  }, [])
+
+  // A click that closes the menu must not open it again somewhere else. This runs
+  // before the menu closes, because the window hears about the click first.
+  const closesMenu = useRef(false)
+  useEffect(() => {
+    const note = (): void => {
+      closesMenu.current = menu !== null
+    }
+    window.addEventListener('pointerdown', note, true)
+    return () => window.removeEventListener('pointerdown', note, true)
+  }, [menu])
+
+  // Saves a move or resize once it is done, and ignores what is not saved, such as
+  // which item is selected.
+  const saved = useRef(JSON.stringify(plan))
+  useEffect(() => {
+    if (nodes.some((node) => node.dragging || node.resizing)) return
+    const next = { nodes: nodes.map(toPlanNode), edges: edges.map(toPlanEdge) }
+    const text = JSON.stringify(next)
+    if (text === saved.current) return
+    saved.current = text
+    onChange(next)
+  }, [nodes, edges, onChange])
+
+  function add(item: NewItem): void {
+    if (!flow || !menu) return
+    const { x, y } = flow.screenToFlowPosition(menu)
+    const added = toCanvasNode(newPlanNode(item, { x: Math.round(x), y: Math.round(y) }))
+    setNodes([...nodes.map((node) => ({ ...node, selected: false })), { ...added, selected: true }])
+  }
+
+  const selected = nodes.filter((node) => node.selected)
+  const shape = selected.length === 1 && selected[0].type === 'shape' ? selected[0] : null
+
+  function changeColor(color: string): void {
+    setNodes(
+      nodes.map((node) =>
+        node.type === 'shape' && node.id === shape?.id
+          ? { ...node, data: { ...node.data, color } }
+          : node
+      )
+    )
+  }
+
+  return (
+    <div ref={measure} className={styles.canvas}>
+      {start && (
+        <ReactFlow
+          defaultViewport={start}
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={NODE_TYPES}
+          onInit={setFlow}
+          onNodesChange={(changes) => setNodes((nodes) => changes.applyTo(nodes))}
+          onEdgesChange={(changes) => setEdges((edges) => changes.applyTo(edges))}
+          onPaneClick={({ clientX, clientY }) => {
+            if (!closesMenu.current) setMenu({ x: clientX, y: clientY })
+          }}
+          nodeDragThreshold={0}
+          deleteKeyCode="Delete"
+          panOnScroll
+          panOnDrag={MIDDLE_BUTTON}
+          zoomOnDoubleClick={false}
+          minZoom={0.25}
+          proOptions={{ hideAttribution: true }}
+        >
+          <ViewportPortal>
+            <div className={styles.header}>
+              {header}
+              <p className={styles.hint}>Click anywhere to add something.</p>
+            </div>
+          </ViewportPortal>
+          <NodeToolbar nodeId={shape?.id} isVisible={shape !== null && !shape.dragging}>
+            {shape && <ColorDots color={shape.data.color} onChange={changeColor} />}
+          </NodeToolbar>
+        </ReactFlow>
+      )}
+      {menu && (
+        <AddMenu {...menu} color={color} onColorChange={setColor} onAdd={add} onClose={closeMenu} />
+      )}
+    </div>
+  )
+}
+
+function startOf(page: HTMLElement): Viewport {
+  return {
+    x: Math.round(Math.max(MIN_MARGIN, (page.clientWidth - HEADER_WIDTH) / 2)),
+    y: Math.round(Math.max(MIN_MARGIN, Math.min(window.innerHeight * 0.1924, 197))),
+    zoom: 1
+  }
+}
+
+export default PlanCanvas
