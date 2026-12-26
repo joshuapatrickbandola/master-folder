@@ -6,6 +6,7 @@ import { messageOf } from '../lib/useLibrary'
 import DocHeader from './DocHeader'
 import styles from './DocPage.module.css'
 import MoveDialog from './MoveDialog'
+import RichText from './RichText'
 import TodoList from './TodoList'
 
 interface DocPageProps {
@@ -46,6 +47,10 @@ function DocPage({
     await refresh()
   }
 
+  async function saveImage(file: File): Promise<string> {
+    return window.api.addImage(id, file.name, new Uint8Array(await file.arrayBuffer()))
+  }
+
   if (error) {
     return (
       <div className={styles.page}>
@@ -68,10 +73,18 @@ function DocPage({
         onMove={() => setMoving(true)}
       />
 
-      {doc.type === 'todo' ? (
-        <TodoList items={doc.items} onChange={(items) => edit({ items })} />
-      ) : (
-        // A placeholder until the other document types are built.
+      {doc.type === 'todo' && <TodoList items={doc.items} onChange={(items) => edit({ items })} />}
+      {doc.type === 'journal' && (
+        <RichText
+          content={doc.content}
+          placeholder="What did you do today? type /img to upload and attach a photo"
+          onChange={(content) => edit({ content })}
+          saveImage={saveImage}
+          onError={onError}
+        />
+      )}
+      {/* Until the other document types are built. */}
+      {(doc.type === 'lecture' || doc.type === 'plan') && (
         <p className={styles.message}>This page is not built yet.</p>
       )}
 
