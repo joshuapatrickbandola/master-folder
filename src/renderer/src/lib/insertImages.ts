@@ -63,7 +63,14 @@ function chooseFiles(onChoose: (files: File[]) => void): void {
   input.type = 'file'
   input.accept = ACCEPTED
   input.multiple = true
-  input.onchange = () => onChoose([...(input.files ?? [])])
+  input.hidden = true
+  input.onchange = () => {
+    input.remove()
+    onChoose([...(input.files ?? [])])
+  }
+  input.oncancel = () => input.remove()
+  // On the page while it is open, or the browser may discard it and lose the choice.
+  document.body.append(input)
   input.click()
 }
 
