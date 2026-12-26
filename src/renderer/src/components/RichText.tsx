@@ -3,6 +3,7 @@ import { getSchema, isTextSelection, type Extensions, type JSONContent } from '@
 import { EditorContent, useEditor } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import { editorExtensions } from '../lib/editorExtensions'
+import { InsertImages } from '../lib/insertImages'
 import styles from './RichText.module.css'
 import TextToolbar from './TextToolbar'
 
@@ -19,11 +20,24 @@ interface RichTextProps {
   content: unknown
   placeholder: string
   onChange: (content: JSONContent) => void
+  /** Saves a copy of an image and returns its address. Only read when the page opens. */
+  saveImage: (file: File) => Promise<string>
+  /** Shows a problem, or clears the last one for null. Only read when the page opens. */
+  onError: (message: string | null) => void
 }
 
 /** The writing area of a journal entry or lecture note. */
-function RichText({ content, placeholder, onChange }: RichTextProps): React.JSX.Element {
-  const [extensions] = useState(() => editorExtensions(placeholder))
+function RichText({
+  content,
+  placeholder,
+  onChange,
+  saveImage,
+  onError
+}: RichTextProps): React.JSX.Element {
+  const [extensions] = useState(() => [
+    ...editorExtensions(placeholder),
+    InsertImages.configure({ save: saveImage, onError })
+  ])
   const [isReadable] = useState(() => canRead(content, extensions))
 
   // Without an editor, nothing can be typed or saved over the original.
