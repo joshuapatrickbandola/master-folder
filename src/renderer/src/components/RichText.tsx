@@ -1,0 +1,72 @@
+import { useState } from 'react'
+import { getSchema, type Extensions, type JSONContent } from '@tiptap/core'
+import { EditorContent, useEditor } from '@tiptap/react'
+import { editorExtensions } from '../lib/editorExtensions'
+import styles from './RichText.module.css'
+
+interface RichTextProps {
+  /** The saved text, or null for a new document. Only read when the page opens. */
+  content: unknown
+  placeholder: string
+  onChange: (content: JSONContent) => void
+}
+
+/** The writing area of a journal entry or lecture note. */
+function RichText({ content, placeholder, onChange }: RichTextProps): React.JSX.Element {
+  const [extensions] = useState(() => editorExtensions(placeholder))
+  const [isReadable] = useState(() => canRead(content, extensions))
+
+  // Without an editor, nothing can be typed or saved over the original.
+  if (!isReadable) {
+    return (
+      <p role="alert" className={styles.message}>
+        The text of this document could not be shown. Its file has not been changed.
+      </p>
+    )
+  }
+  return (
+    <WritingArea
+      content={content as JSONContent | null}
+      extensions={extensions}
+      onChange={onChange}
+    />
+  )
+}
+
+interface WritingAreaProps {
+  content: JSONContent | null
+  extensions: Extensions
+  onChange: (content: JSONContent) => void
+}
+
+function WritingArea({ content, extensions, onChange }: WritingAreaProps): React.JSX.Element {
+  const editor = useEditor({
+    extensions,
+    content,
+    editorProps: {
+      attributes: {
+        class: styles.content,
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': 'Text'
+      }
+    },
+    onUpdate: ({ editor }) => onChange(editor.getJSON())
+  })
+
+  return <EditorContent editor={editor} />
+}
+
+/** The editor silently drops text it does not understand, so that is checked first. */
+function canRead(content: unknown, extensions: Extensions): boolean {
+  if (content === null) return true
+  try {
+    getSchema(extensions).nodeFromJSON(content).check()
+    return true
+  } catch (problem) {
+    console.error(problem)
+    return false
+  }
+}
+
+export default RichText
