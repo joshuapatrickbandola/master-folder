@@ -43,6 +43,8 @@ const MIN_MARGIN = 48
 
 const NODE_TYPES = { shape: ShapeNode }
 const MIDDLE_BUTTON = [1]
+// Not every keyboard has a Delete key that is easy to reach.
+const DELETE_KEYS = ['Delete', 'Backspace']
 
 /** The canvas of a plan. Click it to add something, scroll to move around. */
 function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Element {
@@ -117,7 +119,7 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
             if (!closesMenu.current) setMenu({ x: clientX, y: clientY })
           }}
           nodeDragThreshold={0}
-          deleteKeyCode="Delete"
+          deleteKeyCode={DELETE_KEYS}
           panOnScroll
           panOnDrag={MIDDLE_BUTTON}
           zoomOnDoubleClick={false}
