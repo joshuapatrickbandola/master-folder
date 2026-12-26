@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ROOT_FOLDERS, type DocType } from '../../shared/types'
 import styles from './App.module.css'
+import Home from './components/Home'
 import Sidebar from './components/Sidebar'
 import { docsOfType, findFolder } from './lib/tree'
 import { useLibrary } from './lib/useLibrary'
@@ -13,6 +14,7 @@ function App(): React.JSX.Element | null {
   const { tree, state, error, refresh, updateState } = useLibrary()
   const [view, setView] = useState<View>({ kind: 'home' })
   const [actionError, setActionError] = useState<string | null>(null)
+  const creating = useRef(false)
 
   function open(next: View): void {
     setView(next)
@@ -20,6 +22,9 @@ function App(): React.JSX.Element | null {
   }
 
   async function createDoc(type: DocType): Promise<void> {
+    // A double-click must not create two documents.
+    if (creating.current) return
+    creating.current = true
     try {
       const { doc } = await window.api.createDoc(type, ROOT_FOLDERS[type])
       await refresh()
@@ -29,6 +34,8 @@ function App(): React.JSX.Element | null {
       setActionError(
         `The document could not be created. Check that the "${ROOT_FOLDERS[type]}" folder still exists and that the disk has free space.`
       )
+    } finally {
+      creating.current = false
     }
   }
 
@@ -58,12 +65,16 @@ function App(): React.JSX.Element | null {
         onOpenDoc={({ type, id }) => open({ kind: 'doc', type, id })}
       />
 
-      {/* Placeholders until Home, folder pages and documents are built. */}
       <main className={styles.page}>
-        <div className={styles.placeholder}>
-          <h1>{folder?.name ?? doc?.title ?? 'Home'}</h1>
-          <p>{folder?.path ?? doc?.path ?? 'The cards are added in Phase 3.'}</p>
-        </div>
+        {folder || doc ? (
+          // A placeholder until folder pages and documents are built.
+          <div className={styles.placeholder}>
+            <h1>{folder?.name ?? doc?.title}</h1>
+            <p>{folder?.path ?? doc?.path}</p>
+          </div>
+        ) : (
+          <Home onCreate={createDoc} />
+        )}
       </main>
 
       {message && (
