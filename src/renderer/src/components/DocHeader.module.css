@@ -1,0 +1,65 @@
+/* The title, subtitle and folder button at the top of every document. */
+.header {
+  margin-bottom: 18px;
+}
+
+/* Text fields that look like plain text and grow with what is typed. */
+.title,
+.subtitle {
+  display: block;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  resize: none;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  width: 100%;
+  font: var(--type-title);
+}
+
+.row {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.subtitle {
+  flex: 1;
+  font: var(--type-subtitle);
+}
+
+.title::placeholder,
+.subtitle::placeholder {
+  color: var(--bblack-5);
+}
+
+.folder {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  max-width: 60%;
+  margin-top: -2px;
+  padding: 6px 16px;
+  border-radius: 19px;
+  background: var(--bwhite-2);
+  font: var(--type-pill);
+}
+
+.folder:hover {
+  background: color-mix(in srgb, var(--bblack-1) 6%, var(--bwhite-1));
+}
+
+.folder:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
+
+.path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
