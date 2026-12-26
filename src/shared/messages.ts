@@ -1,6 +1,7 @@
 // Turns a technical problem into a sentence for the user. The original goes to the console.
 
-const BUSY = 'It may be open in another program, or you may not have permission to change it.'
+const BUSY =
+  'The file or folder may be open in another program, or you may not have permission to change it.'
 const MISSING = 'The file or folder no longer exists.'
 
 const BY_CODE: Record<string, string> = {

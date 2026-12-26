@@ -5,6 +5,7 @@ import DocPage from './components/DocPage'
 import FolderView from './components/FolderView'
 import Home from './components/Home'
 import InfoDialog from './components/InfoDialog'
+import Message from './components/Message'
 import SettingsDialog from './components/SettingsDialog'
 import Sidebar from './components/Sidebar'
 import TabStrip from './components/TabStrip'
@@ -148,11 +149,7 @@ function App(): React.JSX.Element | null {
       {openDialog === 'info' && <InfoDialog onClose={() => setOpenDialog(null)} />}
       {openDialog === 'settings' && <SettingsDialog onClose={() => setOpenDialog(null)} />}
 
-      {message && (
-        <p role="alert" className={styles.error}>
-          {message}
-        </p>
-      )}
+      {message && <Message key={message} text={message} onClose={() => setActionError(null)} />}
     </div>
   )
 }

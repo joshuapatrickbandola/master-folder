@@ -10,39 +10,3 @@
   min-width: 0;
   overflow: auto;
 }
-
-/* Stands in for pages that are not built yet. */
-.placeholder {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 48px;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.placeholder h1 {
-  font: var(--type-heading);
-}
-
-.placeholder p {
-  color: var(--bblack-4);
-}
-
-.error {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 2;
-  max-width: 420px;
-  padding: 12px 16px;
-  border: 1px solid var(--bblack-4);
-  border-radius: 9px;
-  background: var(--bwhite-1);
-  box-shadow: var(--shadow-toolbar);
-  font: var(--type-label);
-  overflow-wrap: anywhere;
-}

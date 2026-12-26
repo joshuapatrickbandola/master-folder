@@ -101,6 +101,7 @@
 /* A document file that could not be read. */
 .unreadable {
   color: var(--bblack-4);
+  text-align: center;
   cursor: default;
 }
 

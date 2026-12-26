@@ -14,7 +14,7 @@ it('explains problems with files without codes or paths', async () => {
   expect(messageOf(missing)).toBe('The file or folder no longer exists.')
   expect(messageOf(sent(missing))).toBe('The file or folder no longer exists.')
   expect(messageOf(sent(new Error("EPERM: operation not permitted, rename 'a' -> 'b'")))).toMatch(
-    /^It may be open in another program/
+    /^The file or folder may be open in another program/
   )
   expect(messageOf(new Error('ENOSPC: no space left on device, write'))).toBe('The disk is full.')
   expect(messageOf(new Error('EIO: i/o error, read'))).toBe('Windows reported a problem (EIO).')
