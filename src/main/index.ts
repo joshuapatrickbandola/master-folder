@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, screen } from 'electron'
 import { homedir } from 'os'
 import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
+import { registerImageScheme, serveImages } from './imageProtocol'
 import { registerApi } from './ipc'
 import { ensureDataFolder } from './storage/folders'
 
@@ -71,6 +72,7 @@ async function start(): Promise<void> {
   }
 
   registerApi(DATA_FOLDER)
+  serveImages(DATA_FOLDER)
   createWindow()
 }
 
@@ -86,6 +88,7 @@ if (app.requestSingleInstanceLock()) {
     if (window?.isMinimized()) window.restore()
     window?.focus()
   })
+  registerImageScheme()
   start()
 } else {
   app.quit()
