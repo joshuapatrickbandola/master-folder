@@ -90,6 +90,19 @@ export async function saveAll(): Promise<boolean> {
   return results.every(Boolean)
 }
 
+/**
+ * Deletes a document or folder. Edits inside it that could not be saved are dropped, or
+ * the next try would bring the document back.
+ */
+export async function deleteAndForget(path: string): Promise<void> {
+  // Also starts the wait for the next try again, so none happens during the delete.
+  await saveAll()
+  await window.api.deleteItem(path)
+  for (const entry of entries.values()) {
+    if (`${entry.path}/`.startsWith(`${path}/`)) entry.autosave.discard()
+  }
+}
+
 /** Saves the last edits before the window closes. Use it once, for the whole app. */
 export function useSaveBeforeClosing(): void {
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { ROOT_FOLDERS, type DocType, type FolderNode, type Pin } from '../../../shared/types'
 import { isPinned, itemName, itemPath, moveTargets, togglePin, type Item } from '../lib/items'
+import { deleteAndForget } from '../lib/useDocument'
 import { messageOf } from '../lib/useLibrary'
 import ContextMenu, { type MenuEntry } from './ContextMenu'
 import Dialog from './Dialog'
@@ -178,7 +179,7 @@ function FolderView({
           confirmLabel="Delete"
           onConfirm={() =>
             run(`"${itemName(dialog.item)}" could not be deleted.`, () =>
-              window.api.deleteItem(itemPath(dialog.item))
+              deleteAndForget(itemPath(dialog.item))
             )
           }
           onClose={closeDialog}
