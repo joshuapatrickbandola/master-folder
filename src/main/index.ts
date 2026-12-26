@@ -87,6 +87,9 @@ app.on('window-all-closed', () => {
   app.quit()
 })
 
+// Nothing is loaded from a network, so do not look for its proxy settings either.
+app.commandLine.appendSwitch('no-proxy-server')
+
 // Two running copies could overwrite each other's changes, so a second one only
 // brings the first to the front.
 if (app.requestSingleInstanceLock()) {
