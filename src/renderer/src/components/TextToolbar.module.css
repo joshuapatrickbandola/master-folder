@@ -1,0 +1,108 @@
+/* The floating toolbar for selected text. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 29px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--bwhite-1);
+  box-shadow: var(--shadow-toolbar);
+}
+
+/* The space between the symbols belongs to the buttons, so they are easier to hit. */
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font: var(--type-label);
+}
+
+.button:hover {
+  background: var(--bwhite-2);
+}
+
+/* Formatting the selected text already has, and an open menu. */
+.button[aria-pressed='true'],
+.button[aria-expanded='true'],
+.option[aria-checked='true'] {
+  background: color-mix(in srgb, var(--bblack-1) 8%, var(--bwhite-1));
+}
+
+.button:focus-visible,
+.option:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
+
+.bold {
+  font-weight: 700;
+}
+
+.italic {
+  font-weight: 700;
+  font-style: italic;
+}
+
+.underline {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.size {
+  font: var(--type-small);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-yellow);
+}
+
+/* A crossed-out circle for removing the colour. */
+.none {
+  border: 1px solid var(--bblack-4);
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    var(--bblack-4) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.6px)
+  );
+}
+
+/* Holds a button and the menu that opens below it. */
+.group {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--bwhite-1);
+  box-shadow: var(--shadow-toolbar);
+  transform: translateX(-50%);
+}
+
+.option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font: var(--type-small);
+  white-space: nowrap;
+}
+
+.option:hover {
+  background: var(--bwhite-2);
+}
