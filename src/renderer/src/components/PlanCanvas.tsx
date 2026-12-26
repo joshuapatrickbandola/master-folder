@@ -61,12 +61,12 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
     if (page) setStart((start) => start ?? startOf(page))
   }, [])
 
-  // A click that closes the menu must not open it again somewhere else. This runs
-  // before the menu closes, because the window hears about the click first.
-  const closesMenu = useRef(false)
+  // A click that closes the menu or ends typing does only that, and does not open the
+  // menu. This runs before either happens, because the window hears of the click first.
+  const onlyCloses = useRef(false)
   useEffect(() => {
     const note = (): void => {
-      closesMenu.current = menu !== null
+      onlyCloses.current = menu !== null || document.activeElement instanceof HTMLTextAreaElement
     }
     window.addEventListener('pointerdown', note, true)
     return () => window.removeEventListener('pointerdown', note, true)
@@ -116,7 +116,7 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
           onNodesChange={(changes) => setNodes((nodes) => changes.applyTo(nodes))}
           onEdgesChange={(changes) => setEdges((edges) => changes.applyTo(edges))}
           onPaneClick={({ clientX, clientY }) => {
-            if (!closesMenu.current) setMenu({ x: clientX, y: clientY })
+            if (!onlyCloses.current) setMenu({ x: clientX, y: clientY })
           }}
           nodeDragThreshold={0}
           deleteKeyCode={DELETE_KEYS}
