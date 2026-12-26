@@ -12,12 +12,15 @@ export const ROOT_FOLDERS = {
 
 // Documents, as saved on disk
 
+/** The title of a new document, and of one whose title is emptied. */
+export const DEFAULT_TITLE = 'Untitled'
+
 export interface BaseDoc {
   schemaVersion: 1
   /** UUID. This is the document's identity; the file name can change. */
   id: string
   type: DocType
-  /** Defaults to the creation date, MM-DD-YYYY. */
+  /** Never empty. See DEFAULT_TITLE. */
   title: string
   subtitle: string
   /** ISO 8601 */
