@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isNodeSelection, type Extensions, type JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import { canRead, editorExtensions } from '../lib/editorExtensions'
+import { focusWhenVisible } from '../lib/focusWhenVisible'
 import { InsertImages } from '../lib/insertImages'
 import styles from './RichText.module.css'
 import TextToolbar from './TextToolbar'
@@ -24,6 +25,8 @@ const TOOLBAR_POSITION = {
 interface RichTextProps {
   /** The saved text, or null for a new document. Only read when the page opens. */
   content: unknown
+  /** Puts the cursor in the text when the page opens. */
+  hasCursor: boolean
   placeholder: string
   onChange: (content: JSONContent) => void
   /** Saves a copy of an image and returns its address. Only read when the page opens. */
@@ -35,6 +38,7 @@ interface RichTextProps {
 /** The writing area of a journal entry or lecture note. */
 function RichText({
   content,
+  hasCursor,
   placeholder,
   onChange,
   saveImage,
@@ -58,6 +62,7 @@ function RichText({
     <WritingArea
       content={content as JSONContent | null}
       extensions={extensions}
+      hasCursor={hasCursor}
       onChange={onChange}
     />
   )
@@ -66,10 +71,16 @@ function RichText({
 interface WritingAreaProps {
   content: JSONContent | null
   extensions: Extensions
+  hasCursor: boolean
   onChange: (content: JSONContent) => void
 }
 
-function WritingArea({ content, extensions, onChange }: WritingAreaProps): React.JSX.Element {
+function WritingArea({
+  content,
+  extensions,
+  hasCursor,
+  onChange
+}: WritingAreaProps): React.JSX.Element {
   const editor = useEditor({
     extensions,
     content,
@@ -83,6 +94,8 @@ function WritingArea({ content, extensions, onChange }: WritingAreaProps): React
     },
     onUpdate: ({ editor }) => onChange(editor.getJSON())
   })
+
+  useEffect(() => (hasCursor ? focusWhenVisible(editor.view.dom) : undefined), [hasCursor, editor])
 
   return (
     <>

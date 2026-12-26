@@ -8,20 +8,28 @@ import {
   removeItem,
   reorderItem
 } from '../lib/todoItems'
+import { focusWhenVisible } from '../lib/focusWhenVisible'
 import Icon from './Icon'
 import styles from './TodoList.module.css'
 
 interface TodoListProps {
   items: TodoItem[]
+  /** Puts the cursor in the first item when the page opens. */
+  hasCursor: boolean
   onChange: (items: TodoItem[]) => void
 }
 
 /** The items of a to-do document, with their notes beside them. */
-function TodoList({ items, onChange }: TodoListProps): React.JSX.Element {
+function TodoList({ items, hasCursor, onChange }: TodoListProps): React.JSX.Element {
   const rows = useRef<HTMLUListElement>(null)
   const focusNext = useRef<string | null>(null)
   /** The row being dragged, and the position it would land on. */
   const [drag, setDrag] = useState<{ id: string; position: number } | null>(null)
+
+  useEffect(() => {
+    const field = rows.current?.querySelector('textarea')
+    return hasCursor && field ? focusWhenVisible(field) : undefined
+  }, [hasCursor])
 
   // A row that was just added or moved to exists only after the list is drawn again.
   useEffect(() => {

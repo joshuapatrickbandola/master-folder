@@ -107,7 +107,8 @@ function newDoc(type: DocType, now: Date): Doc {
   }
   switch (type) {
     case 'todo':
-      return { ...base, type, items: [] }
+      // One empty item, so the first task can be typed right away.
+      return { ...base, type, items: [{ id: randomUUID(), text: '', notes: '', done: false }] }
     case 'plan':
       return { ...base, type, nodes: [], edges: [] }
     default:

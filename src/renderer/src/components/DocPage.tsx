@@ -18,6 +18,8 @@ const PLACEHOLDERS = {
 interface DocPageProps {
   /** The document in the latest scan. Its contents are read from its file. */
   summary: DocSummary
+  /** It was just created, so the cursor goes where typing starts. */
+  isNew: boolean
   tree: FolderNode[]
   refresh: () => Promise<void>
   /** Shows a problem, or clears the last one for null. */
@@ -29,6 +31,7 @@ interface DocPageProps {
 /** An open document. Give it a key with the document's id. */
 function DocPage({
   summary,
+  isNew,
   tree,
   refresh,
   onError,
@@ -68,6 +71,7 @@ function DocPage({
 
   const header = (
     <DocHeader
+      hasCursor={isNew && doc.type === 'plan'}
       title={doc.title}
       subtitle={doc.subtitle}
       createdAt={doc.createdAt}
@@ -85,10 +89,11 @@ function DocPage({
         <div className={styles.page}>
           {header}
           {doc.type === 'todo' ? (
-            <TodoList items={doc.items} onChange={(items) => edit({ items })} />
+            <TodoList items={doc.items} hasCursor={isNew} onChange={(items) => edit({ items })} />
           ) : (
             <RichText
               content={doc.content}
+              hasCursor={isNew}
               placeholder={PLACEHOLDERS[doc.type]}
               onChange={(content) => edit({ content })}
               saveImage={saveImage}

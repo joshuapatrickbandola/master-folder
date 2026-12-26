@@ -76,14 +76,16 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
 
   // A click that closes the menu or ends typing does only that, and does not open the
   // menu. This runs before either happens, because the window hears of the click first.
+  // In an empty plan it does open, because the cursor of a new plan starts in the title.
+  const isEmpty = nodes.length === 0
   const onlyCloses = useRef(false)
   useEffect(() => {
     const note = (): void => {
-      onlyCloses.current = menu !== null || isTyping()
+      onlyCloses.current = menu !== null || (isTyping() && !isEmpty)
     }
     window.addEventListener('pointerdown', note, true)
     return () => window.removeEventListener('pointerdown', note, true)
-  }, [menu])
+  }, [menu, isEmpty])
 
   // Saves a move or resize once it is done, and ignores what is not saved, such as
   // which item is selected.

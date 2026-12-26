@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { focusWhenVisible } from '../lib/focusWhenVisible'
 import styles from './DocHeader.module.css'
 import Icon from './Icon'
 
@@ -9,6 +10,8 @@ interface DocHeaderProps {
   createdAt: string
   /** The folder that holds the document, such as "To do/MATA 2627". */
   folder: string
+  /** Puts the cursor in the title when the page opens. */
+  hasCursor: boolean
   onEdit: (changes: { title?: string; subtitle?: string }) => void
   /** Asks where to move the document. */
   onMove: () => void
@@ -20,16 +23,26 @@ function DocHeader({
   subtitle,
   createdAt,
   folder,
+  hasCursor,
   onEdit,
   onMove
 }: DocHeaderProps): React.JSX.Element {
+  const titleField = useRef<HTMLTextAreaElement>(null)
   const subtitleField = useRef<HTMLTextAreaElement>(null)
   const date = dateTitle(new Date(createdAt))
   const folderPath = folder.split('/').join(' / ')
 
+  useEffect(() => {
+    if (!hasCursor || !titleField.current) return
+    // Typing replaces the date.
+    titleField.current.select()
+    return focusWhenVisible(titleField.current)
+  }, [hasCursor])
+
   return (
     <header className={styles.header}>
       <textarea
+        ref={titleField}
         className={styles.title}
         rows={1}
         aria-label="Title"

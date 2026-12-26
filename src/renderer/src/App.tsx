@@ -25,6 +25,8 @@ function App(): React.JSX.Element | null {
   const [saveError, setSaveError] = useState<string | null>(null)
   // Used only if the app state could not be loaded, so documents still open.
   const [unsavedTabs, setUnsavedTabs] = useState<Tabs>({ openTabs: [], activeTab: null })
+  /** The document that was just created, until another page opens. */
+  const [newDoc, setNewDoc] = useState<string | null>(null)
   const [openDialog, setOpenDialog] = useState<'info' | 'settings' | null>(null)
   const creating = useRef(false)
   useSaveBeforeClosing()
@@ -40,6 +42,7 @@ function App(): React.JSX.Element | null {
     if (state) updateState({ openTabs, activeTab })
     else setUnsavedTabs({ openTabs, activeTab })
     setActionError(null)
+    setNewDoc(null)
   }
 
   function openDoc(id: string): void {
@@ -59,6 +62,7 @@ function App(): React.JSX.Element | null {
       const { doc } = await window.api.createDoc(type, folder)
       await refresh()
       openDoc(doc.id)
+      setNewDoc(doc.id)
     } catch (problem) {
       console.error(problem)
       setActionError(
@@ -100,6 +104,7 @@ function App(): React.JSX.Element | null {
     <DocPage
       key={doc.id}
       summary={doc}
+      isNew={doc.id === newDoc}
       tree={tree ?? []}
       refresh={refresh}
       onError={setActionError}

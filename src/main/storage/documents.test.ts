@@ -34,7 +34,7 @@ it('writes dates as MM-DD-YYYY in local time', () => {
 
 describe('createDoc', () => {
   it.each<[DocType, string, string, object]>([
-    ['todo', 'To do', '01-27-2027.todo.json', { items: [] }],
+    ['todo', 'To do', '01-27-2027.todo.json', { items: [{ text: '', notes: '', done: false }] }],
     ['journal', 'Journal', '01-27-2027.journal.json', { content: null }],
     ['lecture', 'Lectures', '01-27-2027.lecture.json', { content: null }],
     ['plan', 'Plans', '01-27-2027.plan.json', { nodes: [], edges: [] }]
