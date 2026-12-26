@@ -1,10 +1,11 @@
-import { app, BrowserWindow, dialog, screen } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, screen } from 'electron'
 import { homedir } from 'os'
 import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { registerImageScheme, serveImages } from './imageProtocol'
 import { registerApi } from './ipc'
 import { ensureDataFolder } from './storage/folders'
+import { readState } from './storage/state'
 
 // In the home folder, not Documents, which Windows often syncs to OneDrive.
 const DATA_FOLDER = join(homedir(), 'Master Folder')
@@ -12,6 +13,9 @@ const DATA_FOLDER = join(homedir(), 'Master Folder')
 // The size of the design frames. Smaller screens get a window that fits.
 const DESIGN_WIDTH = 1440
 const DESIGN_HEIGHT = 1024
+
+// The page color of each theme, shown until the page itself is drawn.
+const pageColor = (): string => (nativeTheme.shouldUseDarkColors ? '#1b1b1b' : '#ffffff')
 
 function createWindow(): void {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize
@@ -24,7 +28,7 @@ function createWindow(): void {
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    backgroundColor: '#ffffff',
+    backgroundColor: pageColor(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -70,6 +74,18 @@ async function start(): Promise<void> {
     app.quit()
     return
   }
+
+  // Set before the window opens, so it does not start in the wrong colors. This decides the
+  // title bar too. If it fails, the page asks for the same file and shows the problem.
+  nativeTheme.themeSource = 'light'
+  try {
+    nativeTheme.themeSource = (await readState(DATA_FOLDER)).theme
+  } catch (error) {
+    console.error(error)
+  }
+  nativeTheme.on('updated', () => {
+    for (const window of BrowserWindow.getAllWindows()) window.setBackgroundColor(pageColor())
+  })
 
   registerApi(DATA_FOLDER)
   serveImages(DATA_FOLDER)
