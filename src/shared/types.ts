@@ -63,12 +63,19 @@ export type PlanNode = { id: string; x: number; y: number } & (
   | { kind: 'comment'; text: string; collapsed: boolean }
 )
 
+export interface Point {
+  x: number
+  y: number
+}
+
 export interface PlanEdge {
   id: string
   from: string
   fromSide: Side
   to: string
   toSide: Side
+  /** The corners of the line, left out until the user moves a part of it. */
+  bends?: Point[]
 }
 
 export interface PlanDoc extends BaseDoc {
