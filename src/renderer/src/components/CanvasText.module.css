@@ -22,7 +22,8 @@
 
 .content mark {
   background: var(--accent-yellow);
-  color: var(--ink);
+  /* Other highlight colors are set on the text itself, along with a text color. */
+  color: var(--ink) !important;
 }
 
 .typing {

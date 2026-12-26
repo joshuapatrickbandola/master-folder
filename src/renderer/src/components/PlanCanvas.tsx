@@ -14,12 +14,12 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/base.css'
 import type { PlanEdge, PlanNode, Side } from '../../../shared/types'
+import { SHAPE_COLORS } from '../lib/colors'
 import { isBusy, isMenuKey } from '../lib/keys'
 import { record, redo, startHistory, undo, type History } from '../lib/history'
 import {
   newPlanNode,
   restore,
-  SHAPE_COLORS,
   toCanvasEdge,
   toCanvasNode,
   toPlanEdge,
@@ -70,7 +70,7 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
   const [edges, setEdges] = useState<Edge[]>(() => plan.edges.map(toCanvasEdge))
   const [start, setStart] = useState<Viewport | null>(null)
   const [flow, setFlow] = useState<ReactFlowInstance<CanvasNode, Edge> | null>(null)
-  const [color, setColor] = useState(SHAPE_COLORS[0])
+  const [color, setColor] = useState(SHAPE_COLORS[0].value)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
 

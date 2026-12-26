@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useEditorState, type Editor } from '@tiptap/react'
+import { HIGHLIGHT_COLORS } from '../lib/colors'
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES } from '../lib/editorExtensions'
 import Icon from './Icon'
 import styles from './TextToolbar.module.css'
@@ -12,8 +13,8 @@ interface TextToolbarProps {
 
 type Menu = 'size' | 'colour'
 
-// Enough for the text sizes, which is the taller menu.
-const MENU_SPACE = 170
+// Enough for the highlight colors, which is the taller menu.
+const MENU_SPACE = 195
 
 /** The buttons for formatting selected text. The editor decides where it appears. */
 function TextToolbar({
@@ -31,6 +32,7 @@ function TextToolbar({
       underline: editor.isActive('underline'),
       list: editor.isActive('bulletList'),
       highlight: editor.isActive('highlight'),
+      highlightColor: (editor.getAttributes('highlight').color ?? null) as string | null,
       size: parseInt(editor.getAttributes('textStyle').fontSize) || usualSize
     })
   })
@@ -70,10 +72,16 @@ function TextToolbar({
     setMenu(null)
   }
 
-  function setHighlight(isOn: boolean): void {
-    const change = editor.chain().focus()
-    if (isOn) change.setHighlight().run()
-    else change.unsetHighlight().run()
+  function setHighlight(color: string | null): void {
+    // Removed first, because the usual yellow would keep the color that was there.
+    const change = editor.chain().focus().unsetHighlight()
+    if (color) change.setHighlight({ color }).run()
+    else change.setHighlight().run()
+    setMenu(null)
+  }
+
+  function removeHighlight(): void {
+    editor.chain().focus().unsetHighlight().run()
     setMenu(null)
   }
 
@@ -168,26 +176,29 @@ function TextToolbar({
           aria-expanded={menu === 'colour'}
           onClick={(event) => toggleMenu('colour', event.currentTarget)}
         >
-          <span className={styles.dot} />
+          <span className={styles.dot} style={{ background: active.highlightColor ?? undefined }} />
         </button>
         {menu === 'colour' && (
           <div role="menu" aria-label="Highlight" className={styles.menu} style={menuPosition}>
-            <button
-              type="button"
-              role="menuitemradio"
-              aria-checked={active.highlight}
-              className={styles.option}
-              onClick={() => setHighlight(true)}
-            >
-              <span className={styles.dot} />
-              Yellow
-            </button>
+            {HIGHLIGHT_COLORS.map(({ value, name }) => (
+              <button
+                key={name}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active.highlight && active.highlightColor === value}
+                className={styles.option}
+                onClick={() => setHighlight(value)}
+              >
+                <span className={styles.dot} style={{ background: value ?? undefined }} />
+                {name}
+              </button>
+            ))}
             <button
               type="button"
               role="menuitemradio"
               aria-checked={!active.highlight}
               className={styles.option}
-              onClick={() => setHighlight(false)}
+              onClick={removeHighlight}
             >
               <span className={`${styles.dot} ${styles.none}`} />
               None

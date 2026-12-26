@@ -4,7 +4,6 @@ import type { PlanEdge, PlanNode } from '../../../shared/types'
 import {
   newPlanNode,
   restore,
-  SHAPE_COLORS,
   toCanvasEdge,
   toCanvasNode,
   toPlanEdge,
@@ -12,6 +11,7 @@ import {
   typedItem,
   type CanvasNode
 } from './planCanvas'
+import { SHAPE_COLORS } from './colors'
 
 const shape: PlanNode = {
   id: 'a',
@@ -95,7 +95,7 @@ it('keeps the corners of a line that was moved', () => {
 
 it('makes new items at a place, with their own ids', () => {
   const place = { x: 3, y: 4 }
-  const color = SHAPE_COLORS[0]
+  const color = SHAPE_COLORS[0].value
   expect(newPlanNode({ kind: 'shape', shape: 'circle', color }, place)).toEqual({
     id: expect.any(String),
     ...place,

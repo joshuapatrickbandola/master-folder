@@ -31,7 +31,7 @@ it('reads back a saved document unchanged', () => {
     content: [
       paragraph(
         text('Large', { type: 'textStyle', attrs: { fontSize: '24px' } }, { type: 'bold' }),
-        text('yellow', { type: 'highlight' })
+        text('pink', { type: 'highlight', attrs: { color: '#ffb8d2' } })
       ),
       {
         type: 'bulletList',
@@ -52,4 +52,13 @@ it('reads back a saved document unchanged', () => {
   const doc = schema.nodeFromJSON(saved)
   doc.check()
   expect(doc.toJSON()).toEqual(saved)
+})
+
+it('reads a highlight from before there were colors as the usual yellow', () => {
+  const text = { type: 'text', text: 'old', marks: [{ type: 'highlight' }] }
+  const doc = schema.nodeFromJSON({
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [text] }]
+  })
+  expect(doc.firstChild?.firstChild?.marks[0].attrs).toEqual({ color: null })
 })

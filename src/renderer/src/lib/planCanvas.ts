@@ -13,9 +13,6 @@ export type TextNode = Node<TextData, 'text'>
 export type CommentNode = Node<{ text: string; collapsed: boolean } & New, 'comment'>
 export type CanvasNode = ShapeNode | NotepadNode | TextNode | CommentNode
 
-/** The first color is used for new shapes. */
-export const SHAPE_COLORS = ['#aaaaaa', '#333333', '#ffec9f', '#9fedff']
-
 const SHAPE_SIZE = { w: 181, h: 125 }
 const NOTEPAD_SIZE = { w: 150, h: 120 }
 // Comments stay on top, also when what they are about is selected and comes forward.

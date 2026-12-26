@@ -79,7 +79,7 @@ function textExtensions(placeholder: string, usualSize: number): Extensions {
     }),
     TextStyle,
     LimitedFontSize.configure({ usualSize }),
-    Highlight,
+    Highlight.configure({ multicolor: true }),
     Placeholder.configure({ placeholder })
   ]
 }
