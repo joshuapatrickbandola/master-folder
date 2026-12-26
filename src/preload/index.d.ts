@@ -1,8 +1,7 @@
-export {}
+import type { Api } from '../shared/api'
 
 declare global {
   interface Window {
-    // Matches the object exposed in index.ts. Typed in Phase 1.
-    api: unknown
+    api: Api
   }
 }
