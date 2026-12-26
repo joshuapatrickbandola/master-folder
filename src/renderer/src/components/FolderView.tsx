@@ -133,9 +133,9 @@ function FolderView({
         folder={folder}
         onOpenFolder={onOpenFolder}
         onOpen={onOpen}
-        onMenu={(event, item) => {
+        onMenu={(place, item) => {
           const entries = menuEntries(item)
-          setMenu(entries.length > 0 ? { x: event.clientX, y: event.clientY, entries } : null)
+          setMenu(entries.length > 0 ? { ...place, entries } : null)
         }}
       />
 

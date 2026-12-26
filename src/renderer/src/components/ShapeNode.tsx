@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react'
 import type { ShapeKind } from '../../../shared/types'
 import type { ShapeNode as ShapeNodeType } from '../lib/planCanvas'
+import { useEnterToType } from '../lib/useEnterToType'
 import SelectionBox from './SelectionBox'
 import styles from './ShapeNode.module.css'
 
@@ -29,6 +30,7 @@ const SHAPES: Record<ShapeKind, { path: string; inset: string; side?: string }> 
 function ShapeNode({ id, data, selected }: NodeProps<ShapeNodeType>): React.JSX.Element {
   const { updateNodeData } = useReactFlow<ShapeNodeType>()
   const [isTyping, setIsTyping] = useState(false)
+  useEnterToType(id, () => setIsTyping(true))
   const { path, inset, side } = SHAPES[data.shape]
   const lineColor = data.color === BOX_COLOR ? 'var(--bblack-2)' : 'var(--selection)'
   const textColor = data.color === DARK_COLOR ? 'var(--paper)' : 'var(--ink)'

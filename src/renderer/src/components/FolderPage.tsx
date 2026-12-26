@@ -1,15 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ROOT_FOLDERS, type DocType, type FolderNode } from '../../../shared/types'
 import { itemName, itemPath, type Item } from '../lib/items'
+import { isBusy, isMenuKey } from '../lib/keys'
 import styles from './FolderPage.module.css'
 import Icon from './Icon'
 
-// What the hint calls a document in each root folder.
+// What the page calls a document in each root folder.
 const DOC_NAMES: Record<DocType, string> = {
   todo: 'task',
   journal: 'journal entry',
   lecture: 'lecture note',
   plan: 'plan'
+}
+
+const EMPTY_TEXTS: Record<DocType, string> = {
+  todo: 'No tasks yet.',
+  journal: 'No journal entries yet.',
+  lecture: 'No lecture notes yet.',
+  plan: 'No plans yet.'
 }
 
 interface FolderPageProps {
@@ -21,7 +29,7 @@ interface FolderPageProps {
   onOpenFolder: (path: string | null) => void
   onOpen: (item: Item) => void
   /** A right-click on an item, or on empty space for null. */
-  onMenu: (event: React.MouseEvent, item: Item | null) => void
+  onMenu: (place: { x: number; y: number }, item: Item | null) => void
 }
 
 function FolderPage({
@@ -47,8 +55,24 @@ function FolderPage({
     event.preventDefault()
     event.stopPropagation()
     setSelected(item && itemPath(item))
-    onMenu(event, item)
+    onMenu({ x: event.clientX, y: event.clientY }, item)
   }
+
+  // The menu key on an item already counts as a right-click on it. Anywhere else, it opens
+  // the menu for the whole page.
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent): void {
+      if (!isMenuKey(event) || isBusy() || !list.current) return
+      if (list.current.contains(document.activeElement)) return
+      event.preventDefault()
+      const { left, top } = list.current.getBoundingClientRect()
+      setSelected(null)
+      onMenu({ x: left, y: top + 8 }, null)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [onMenu])
 
   return (
     <div
@@ -86,7 +110,11 @@ function FolderPage({
         )}
       </header>
 
-      <div className={styles.items}>
+      {type && items.length === 0 && folder?.unreadable.length === 0 && (
+        <p className={styles.hint}>{EMPTY_TEXTS[type]}</p>
+      )}
+
+      <div ref={list} className={styles.items}>
         {items.map((item) => {
           const path = itemPath(item)
           return (

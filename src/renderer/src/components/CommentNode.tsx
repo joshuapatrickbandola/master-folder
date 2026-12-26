@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useReactFlow, useNodesStore, type NodeProps } from '@xyflow/react'
 import { focusWhenVisible } from '../lib/focusWhenVisible'
 import type { CommentNode as CommentNodeType } from '../lib/planCanvas'
+import { useEnterToType } from '../lib/useEnterToType'
 import styles from './CommentNode.module.css'
 
 // How long a click waits for a second one before it closes the comment.
@@ -45,6 +46,8 @@ function CommentNode({ id, data, selected }: NodeProps<CommentNodeType>): React.
     updateNodeData(id, { collapsed: false })
     setIsTyping(true)
   }
+
+  useEnterToType(id, edit)
 
   function finish(): void {
     setIsTyping(false)

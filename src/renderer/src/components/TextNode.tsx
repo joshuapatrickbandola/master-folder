@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useReactFlow, type NodeProps } from '@xyflow/react'
 import type { TextNode as TextNodeType } from '../lib/planCanvas'
+import { useEnterToType } from '../lib/useEnterToType'
 import CanvasText from './CanvasText'
 import styles from './TextNode.module.css'
 
@@ -8,6 +9,7 @@ import styles from './TextNode.module.css'
 function TextNode({ id, data, selected }: NodeProps<TextNodeType>): React.JSX.Element {
   const { updateNodeData, deleteElements } = useReactFlow<TextNodeType>()
   const [isTyping, setIsTyping] = useState(data.isNew ?? false)
+  useEnterToType(id, () => setIsTyping(true))
 
   function finish(isEmpty: boolean): void {
     setIsTyping(false)

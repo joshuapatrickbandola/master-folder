@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useReactFlow, type NodeProps } from '@xyflow/react'
 import type { NotepadNode as NotepadNodeType } from '../lib/planCanvas'
+import { useEnterToType } from '../lib/useEnterToType'
 import CanvasText from './CanvasText'
 import styles from './NotepadNode.module.css'
 import SelectionBox from './SelectionBox'
@@ -9,6 +10,7 @@ import SelectionBox from './SelectionBox'
 function NotepadNode({ id, data, selected }: NodeProps<NotepadNodeType>): React.JSX.Element {
   const { updateNodeData } = useReactFlow<NotepadNodeType>()
   const [isTyping, setIsTyping] = useState(data.isNew ?? false)
+  useEnterToType(id, () => setIsTyping(true))
 
   return (
     <>

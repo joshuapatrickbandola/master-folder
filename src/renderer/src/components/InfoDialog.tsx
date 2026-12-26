@@ -9,6 +9,8 @@ const SHORTCUTS = [
   ['Bold, italic, underline', 'Ctrl + B, I, U'],
   ['Add an image', '/img'],
   ['Zoom in a plan', 'Ctrl + scroll'],
+  ['Type in a selected item', 'Enter'],
+  ['Add something', 'Menu key'],
   ['Next tab', 'Ctrl + Tab'],
   ['Close tab', 'Ctrl + W']
 ]

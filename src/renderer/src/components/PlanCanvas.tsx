@@ -14,6 +14,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/base.css'
 import type { PlanEdge, PlanNode, Side } from '../../../shared/types'
+import { isBusy, isMenuKey } from '../lib/keys'
 import { record, redo, startHistory, undo, type History } from '../lib/history'
 import {
   newPlanNode,
@@ -52,6 +53,10 @@ interface PlanCanvasProps {
 // The header starts in the same place as in other documents.
 const HEADER_WIDTH = 712
 const MIN_MARGIN = 48
+
+// The room a new item needs, and how far it is from the one in use, for the menu key.
+const NEW_ITEM_SIZE = 150
+const NEW_ITEM_GAP = 40
 
 const NODE_TYPES = { shape: ShapeNode, notepad: NotepadNode, text: TextNode, comment: CommentNode }
 const EDGE_TYPES = { default: Connector }
@@ -127,6 +132,17 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [isMoving, onChange])
+
+  // The menu key opens the add menu next to the item in use, or in the middle.
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent): void {
+      if (!isMenuKey(event) || isBusy()) return
+      event.preventDefault()
+      setMenu(placeForNew())
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [])
 
   function add(item: NewItem): void {
     if (!flow || !menu) return
@@ -223,6 +239,38 @@ function PlanCanvas({ plan, header, onChange }: PlanCanvasProps): React.JSX.Elem
 
 function isTyping(): boolean {
   return document.activeElement?.matches('textarea, [contenteditable="true"]') ?? false
+}
+
+/**
+ * Where the add menu opens for the keyboard, in window coordinates: beside or below the
+ * item in use, or else in the first free place from the middle down.
+ */
+function placeForNew(): { x: number; y: number } {
+  const canvas = document.querySelector('.react-flow')?.getBoundingClientRect() ?? new DOMRect()
+  const items = [...document.querySelectorAll('.react-flow__node')]
+  const boxes = items.map((item) => item.getBoundingClientRect())
+  const isFree = ({ x, y }: { x: number; y: number }): boolean =>
+    x >= canvas.left &&
+    y >= canvas.top &&
+    x + NEW_ITEM_SIZE <= canvas.right &&
+    y + NEW_ITEM_SIZE <= canvas.bottom &&
+    boxes.every(
+      ({ left, right, top, bottom }) =>
+        x >= right || y >= bottom || x + NEW_ITEM_SIZE <= left || y + NEW_ITEM_SIZE <= top
+    )
+
+  const middle = { x: canvas.left + canvas.width / 2, y: canvas.top + canvas.height / 2 }
+  const places = [middle]
+  const step = NEW_ITEM_SIZE + NEW_ITEM_GAP
+  for (let y = middle.y; y < canvas.bottom; y += step) {
+    for (let x = canvas.left + NEW_ITEM_GAP; x < canvas.right; x += step) places.push({ x, y })
+  }
+  const inUse = boxes[items.findIndex((item) => item.matches(':focus, .selected'))]
+  if (inUse) {
+    const { left, right, top, bottom } = inUse
+    places.unshift({ x: right + NEW_ITEM_GAP, y: top }, { x: left, y: bottom + NEW_ITEM_GAP })
+  }
+  return places.find(isFree) ?? middle
 }
 
 /** Ctrl+Z undoes, and Ctrl+Shift+Z or Ctrl+Y redoes. */
