@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, nativeTheme, screen } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, screen, shell } from 'electron'
 import { homedir } from 'os'
 import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
@@ -9,6 +9,9 @@ import { readState } from './storage/state'
 
 // In the home folder, not Documents, which Windows often syncs to OneDrive.
 const DATA_FOLDER = join(homedir(), 'Master Folder')
+
+// The makers of the plan canvas ask for this link. No other address can be opened.
+const CANVAS_MAKERS = 'https://reactflow.dev'
 
 // The size of the design frames. Smaller screens get a window that fits.
 const DESIGN_WIDTH = 1440
@@ -42,7 +45,11 @@ function createWindow(): void {
   })
 
   // The app is a single local page, so it never opens windows or leaves that page.
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    // Opens in the user's own browser.
+    if (new URL(url).origin === CANVAS_MAKERS) shell.openExternal(CANVAS_MAKERS)
+    return { action: 'deny' }
+  })
   mainWindow.webContents.on('will-navigate', (event) => {
     if (event.url !== mainWindow.webContents.getURL()) event.preventDefault()
   })
