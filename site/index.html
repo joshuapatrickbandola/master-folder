@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Master Folder</title>
+    <meta
+      name="description"
+      content="A free Windows app for your to-dos, journal, lectures and plans. Everything stays on your computer."
+    />
+    <link rel="icon" href="assets/images/logo.svg" type="image/svg+xml" />
+    <link rel="preload" href="assets/fonts/CreatoDisplay-Medium.otf" as="font" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <div class="hero">
+      <div class="hero-image"><img src="assets/images/hero.png" alt="" /></div>
+      <div class="hero-content">
+        <header class="header">
+          <div class="brand">
+            <img src="assets/images/logo.svg" alt="" />
+            <div>
+              <p class="brand-name">Master Folder</p>
+              <p class="brand-author">made by hoxxvii</p>
+            </div>
+          </div>
+          <nav class="header-links" aria-label="Page sections">
+            <a class="button button-outline" href="#about">About</a>
+            <a class="button" href="#install">Install</a>
+          </nav>
+        </header>
+        <div class="hero-text">
+          <h1>Your to-dos, journal, lectures and plans in one folder.</h1>
+          <p class="body-text">
+            <strong>Master Folder</strong> is a <span class="mark green">free Windows app</span> for
+            <u>writing things down</u> and <u>finding them again.</u> Everything stays on your
+            computer.
+          </p>
+          <p class="caption">No account needed. Works offline.</p>
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <section class="features" id="about">
+        <h2 class="title" data-typewriter>What would you like to do today?</h2>
+        <ul class="feature-list">
+          <li class="feature">
+            <img src="assets/images/todo.svg" alt="" />
+            <div>
+              <h3>Write a to do</h3>
+              <p class="body-text">
+                <span class="mark yellow">List what you need</span> to do and keep notes beside each
+                item.
+              </p>
+            </div>
+          </li>
+          <li class="feature">
+            <div class="journal-icon" aria-hidden="true"></div>
+            <div>
+              <h3>Journal your day</h3>
+              <p class="body-text">
+                <span class="mark pink">Write about your day</span>, format the text and add photos.
+              </p>
+            </div>
+          </li>
+          <li class="feature">
+            <div class="lecture-icon"><img src="assets/images/lecture-lines.svg" alt="" /></div>
+            <div>
+              <h3>Type a lecture note</h3>
+              <p class="body-text">
+                <span class="mark purple">Take notes in class</span> with bullet lists and
+                highlights.
+              </p>
+            </div>
+          </li>
+          <li class="feature">
+            <img src="assets/images/plan.svg" alt="" />
+            <div>
+              <h3>Plan something</h3>
+              <p class="body-text">
+                <span class="mark orange">Dump</span> shapes, sticky notes, text and comments
+                <span class="mark orange">on an open canvas.</span>
+              </p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="show" aria-label="Demos">
+        <div class="folders">
+          <button class="folder" type="button" data-demo="todo" aria-pressed="true">
+            <img src="assets/images/folder-todo.svg" alt="" />
+            To do
+          </button>
+          <button class="folder" type="button" data-demo="journals" aria-pressed="false">
+            <img src="assets/images/folder-journals.svg" alt="" />
+            Journals
+          </button>
+          <button class="folder" type="button" data-demo="lectures" aria-pressed="false">
+            <img src="assets/images/folder-lectures.svg" alt="" />
+            Lectures
+          </button>
+          <button class="folder" type="button" data-demo="plans" aria-pressed="false">
+            <img src="assets/images/folder-plans.svg" alt="" />
+            Plans
+          </button>
+        </div>
+        <!-- Videos that share a data-demo value play one after the other, then start over. -->
+        <div class="player">
+          <video
+            class="is-active"
+            data-demo="todo"
+            src="assets/videos/02-todo.mp4"
+            aria-label="Adding items to a to-do list"
+            preload="none"
+            muted
+            playsinline
+          ></video>
+          <video
+            data-demo="journals"
+            src="assets/videos/03-journal.mp4"
+            aria-label="Writing a journal entry"
+            preload="none"
+            muted
+            playsinline
+          ></video>
+          <video
+            data-demo="lectures"
+            src="assets/videos/04-lecture.mp4"
+            aria-label="Typing lecture notes"
+            preload="none"
+            muted
+            playsinline
+          ></video>
+          <video
+            data-demo="plans"
+            src="assets/videos/05-plan-shapes.mp4"
+            aria-label="Connecting shapes on a plan"
+            preload="none"
+            muted
+            playsinline
+          ></video>
+          <video
+            data-demo="plans"
+            src="assets/videos/06-plan-notes.mp4"
+            aria-label="Adding notes and comments to a plan"
+            preload="none"
+            muted
+            playsinline
+          ></video>
+        </div>
+      </section>
+
+      <section class="storage" aria-label="Your files">
+        <!-- A picture of the app's Settings window, so its buttons do nothing. -->
+        <div class="settings" aria-hidden="true">
+          <p class="settings-title">Settings</p>
+          <p class="settings-label">Where your files are kept</p>
+          <p class="settings-path">C:\&lt;your-chosen-filepath&gt;</p>
+          <div class="settings-buttons"><span>Open folder</span><span>Change</span></div>
+          <p class="settings-note">
+            Changing it copies your files to the new folder. The old folder is left as is.
+          </p>
+          <span class="settings-close">Close</span>
+        </div>
+        <p class="body-text">
+          <span class="mark green">Your files stay with you.</span> Master Folder
+          <u>saves everything as files in a folder on your computer</u>. There is
+          <strong>no account</strong> and <strong>no cloud storage.</strong>
+        </p>
+      </section>
+
+      <section class="install" id="install">
+        <div>
+          <h2 class="title" data-typewriter>Get <span class="mark purple">Master Folder</span></h2>
+          <p class="price"><strong>Free</strong> for Windows</p>
+          <a
+            class="button button-download"
+            href="https://github.com/joshuapatrickbandola/master-folder/releases/download/v1.1.0/Master.Folder.Setup.1.1.0.exe"
+            >Download the installer (.exe)</a
+          >
+          <p>Version 1.1.0 · 115 MB · 64-bit Windows 10 / 11</p>
+        </div>
+        <ol class="steps">
+          <li>
+            <span class="step-number">1</span>
+            <p>Download and open the installer.</p>
+          </li>
+          <li>
+            <span class="step-number">2</span>
+            <p>Follow the steps on screen.</p>
+          </li>
+          <li>
+            <span class="step-number">3</span>
+            <p>Open Master Folder.</p>
+          </li>
+        </ol>
+        <p>
+          Windows may show a <span class="mark orange">"Windows protected your PC"</span> message
+          because the app is new and not code-signed. If you downloaded it from this page, click
+          <strong>More info</strong>, then <strong>Run anyway</strong>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        <span class="mark green">Master Folder</span>, made by <strong><em>hoxxvii</em></strong>
+      </p>
+    </footer>
+  </body>
+</html>
