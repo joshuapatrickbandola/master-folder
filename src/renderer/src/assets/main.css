@@ -7,6 +7,8 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  /* The font is tight by itself. Set on everything, so it follows each text size. */
+  letter-spacing: 0.02em;
 }
 
 html,
