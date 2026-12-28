@@ -125,4 +125,6 @@ export interface AppState {
   folderColors?: Record<string, string>
   /** The size of everything in the app, such as 1.25. Left out for the usual size. */
   zoom?: number
+  /** The size of the contents of to-dos, journal entries and lecture notes, like zoom. */
+  pageZoom?: number
 }
