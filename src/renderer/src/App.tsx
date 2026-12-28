@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ROOT_FOLDERS, type DocType } from '../../shared/types'
 import styles from './App.module.css'
 import DocPage from './components/DocPage'
-import FolderView from './components/FolderView'
+import FolderPage from './components/FolderPage'
 import Home from './components/Home'
 import InfoDialog from './components/InfoDialog'
+import ItemMenu, { type MenuTarget } from './components/ItemMenu'
 import Message from './components/Message'
 import SettingsDialog from './components/SettingsDialog'
 import Sidebar from './components/Sidebar'
 import TabStrip from './components/TabStrip'
 import { FolderColorsContext } from './lib/folderColors'
+import type { Item } from './lib/items'
 import { closeTab, nextTab, openTab, tabDocs, type Tabs } from './lib/tabs'
 import { findFolder } from './lib/tree'
 import { useSaveBeforeClosing } from './lib/useDocument'
@@ -31,6 +33,8 @@ function App(): React.JSX.Element | null {
   /** The document that was just created, until another page opens. */
   const [newDoc, setNewDoc] = useState<string | null>(null)
   const [openDialog, setOpenDialog] = useState<'info' | 'settings' | null>(null)
+  const [menu, setMenu] = useState<MenuTarget | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
   const creating = useRef(false)
   useSaveBeforeClosing()
 
@@ -55,6 +59,20 @@ function App(): React.JSX.Element | null {
   function openView(next: View): void {
     setView(next)
     setTabs({ ...latestTabs.current, activeTab: null })
+  }
+
+  function openItem(item: Item): void {
+    if (item.kind === 'folder') openView({ kind: 'folder', path: item.folder.path })
+    else openDoc(item.doc.id)
+  }
+
+  /** Stays on a folder page when that folder, or one around it, gets a new path. */
+  function followFolder(from: string, to: string): void {
+    setView((view) => {
+      if (view.kind !== 'folder' || !view.path) return view
+      const isInside = `${view.path}/`.toLowerCase().startsWith(`${from}/`.toLowerCase())
+      return isInside ? { kind: 'folder', path: to + view.path.slice(from.length) } : view
+    })
   }
 
   async function createDoc(type: DocType, folder: string = ROOT_FOLDERS[type]): Promise<void> {
@@ -114,20 +132,13 @@ function App(): React.JSX.Element | null {
       onSaveError={setSaveError}
     />
   ) : showsFolders ? (
-    <FolderView
+    <FolderPage
+      key={folder?.path ?? ''}
       tree={tree ?? []}
       folder={folder}
-      state={state}
       onOpenFolder={(path) => openView({ kind: 'folder', path })}
-      onOpen={(item) =>
-        item.kind === 'folder'
-          ? openView({ kind: 'folder', path: item.folder.path })
-          : openDoc(item.doc.id)
-      }
-      onCreateDoc={createDoc}
-      onStateChange={updateState}
-      refresh={refresh}
-      onError={setActionError}
+      onOpen={openItem}
+      onMenu={(place, item) => setMenu({ ...place, item })}
     />
   ) : (
     <Home onCreate={createDoc} />
@@ -150,6 +161,7 @@ function App(): React.JSX.Element | null {
           onCreate={createDoc}
           onOpenFolder={(path) => openView({ kind: 'folder', path })}
           onOpenDoc={({ id }) => openDoc(id)}
+          onMenu={(place, item) => setMenu({ ...place, item })}
         />
 
         <main className={styles.page}>
@@ -161,6 +173,20 @@ function App(): React.JSX.Element | null {
             page
           )}
         </main>
+
+        <ItemMenu
+          target={menu}
+          tree={tree ?? []}
+          folder={folder}
+          state={state}
+          onClose={closeMenu}
+          onOpen={openItem}
+          onCreateDoc={createDoc}
+          onStateChange={updateState}
+          onFolderMoved={followFolder}
+          refresh={refresh}
+          onError={setActionError}
+        />
 
         {openDialog === 'info' && <InfoDialog onClose={() => setOpenDialog(null)} />}
         {openDialog === 'settings' && <SettingsDialog onClose={() => setOpenDialog(null)} />}

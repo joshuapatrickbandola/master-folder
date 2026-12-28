@@ -11,9 +11,11 @@ interface SidebarRowProps {
   /** True for the page that is open. */
   current?: boolean
   onClick: () => void
+  /** A right-click, or the menu key, on a row that has a menu. */
+  onMenu?: (place: { x: number; y: number }) => void
 }
 
-function SidebarRow({ icon, label, current, onClick }: SidebarRowProps): React.JSX.Element {
+function SidebarRow({ icon, label, current, onClick, onMenu }: SidebarRowProps): React.JSX.Element {
   const { parents, name, full } =
     typeof label === 'string' ? { parents: [], name: label, full: undefined } : label
 
@@ -23,7 +25,13 @@ function SidebarRow({ icon, label, current, onClick }: SidebarRowProps): React.J
       className={styles.row}
       title={full}
       aria-current={current ? 'page' : undefined}
+      data-has-menu={onMenu ? '' : undefined}
       onClick={onClick}
+      onContextMenu={(event) => {
+        if (!onMenu) return
+        event.preventDefault()
+        onMenu({ x: event.clientX, y: event.clientY })
+      }}
     >
       <span className={styles.icon}>
         {typeof icon === 'string' ? (

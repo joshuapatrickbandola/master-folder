@@ -7,7 +7,8 @@ import {
   type Pin
 } from '../../../shared/types'
 import { docLabel, pinnedDocLabel, pinnedFolderLabel } from '../lib/paths'
-import { docsOfType, pinnedItems } from '../lib/tree'
+import type { Item } from '../lib/items'
+import { docsOfType, findFolder, pinnedItems } from '../lib/tree'
 import Icon, { type IconName } from './Icon'
 import styles from './Sidebar.module.css'
 import SidebarRow from './SidebarRow'
@@ -42,6 +43,8 @@ interface SidebarProps {
   onCreate: (type: DocType) => void
   onOpenFolder: (path: string) => void
   onOpenDoc: (doc: DocSummary) => void
+  /** A right-click on a file or folder. */
+  onMenu: (place: { x: number; y: number }, item: Item) => void
 }
 
 function Sidebar({
@@ -57,7 +60,8 @@ function Sidebar({
   onOpenHome,
   onCreate,
   onOpenFolder,
-  onOpenDoc
+  onOpenDoc,
+  onMenu
 }: SidebarProps): React.JSX.Element {
   const otherTheme = theme === 'dark' ? 'light' : 'dark'
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
@@ -117,6 +121,10 @@ function Sidebar({
               label={name}
               current={currentPath === name}
               onClick={() => onOpenFolder(name)}
+              onMenu={(place) => {
+                const folder = findFolder(tree, name)
+                if (folder) onMenu(place, { kind: 'folder', folder })
+              }}
             />
           ))}
         </SidebarSection>
@@ -129,6 +137,7 @@ function Sidebar({
                 icon={ICONS[item.doc.type]}
                 label={pinnedDocLabel(item.doc.path, item.doc.title)}
                 onClick={() => onOpenDoc(item.doc)}
+                onMenu={(place) => onMenu(place, item)}
               />
             ) : (
               <SidebarRow
@@ -137,6 +146,7 @@ function Sidebar({
                 label={pinnedFolderLabel(item.folder.path)}
                 current={currentPath === item.folder.path}
                 onClick={() => onOpenFolder(item.folder.path)}
+                onMenu={(place) => onMenu(place, item)}
               />
             )
           )}
@@ -151,6 +161,7 @@ function Sidebar({
                 label={docLabel(doc.path, doc.title)}
                 current={currentPath === doc.path}
                 onClick={() => onOpenDoc(doc)}
+                onMenu={(place) => onMenu(place, { kind: 'doc', doc })}
               />
             ))}
           </SidebarSection>

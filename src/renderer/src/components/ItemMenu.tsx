@@ -1,14 +1,14 @@
 import { useCallback, useRef, useState } from 'react'
+import type { MovedItem } from '../../../shared/api'
 import { messageOf } from '../../../shared/messages'
 import { ROOT_FOLDERS, type AppState, type DocType, type FolderNode } from '../../../shared/types'
 import { FOLDER_COLORS } from '../lib/colors'
 import { colorOf, withColor } from '../lib/folderColors'
 import { isPinned, itemName, itemPath, moveTargets, togglePin, type Item } from '../lib/items'
-import { deleteAndForget } from '../lib/useDocument'
+import { deleteAndForget, renameDoc, saveAll } from '../lib/useDocument'
 import ContextMenu, { type MenuEntry } from './ContextMenu'
 import Dialog from './Dialog'
 import styles from './Dialog.module.css'
-import FolderPage from './FolderPage'
 import MoveDialog from './MoveDialog'
 import NameDialog from './NameDialog'
 
@@ -19,17 +19,29 @@ const NEW_DOC_LABELS: Record<DocType, string> = {
   plan: 'New plan'
 }
 
-interface FolderViewProps {
+/** What was right-clicked, and where the menu opens in window coordinates. */
+export interface MenuTarget {
+  x: number
+  y: number
+  /** Null for the empty space of a folder page. */
+  item: Item | null
+}
+
+interface ItemMenuProps {
+  /** Null while the menu is closed. */
+  target: MenuTarget | null
   /** The four root folders. */
   tree: FolderNode[]
-  /** The open folder, or null for the page that shows the root folders. */
+  /** The folder page that is open, for its empty space. */
   folder: FolderNode | null
   /** Null if it could not be loaded, which turns pins and colors off. */
   state: AppState | null
-  onOpenFolder: (path: string | null) => void
+  onClose: () => void
   onOpen: (item: Item) => void
   onCreateDoc: (type: DocType, folder: string) => void
   onStateChange: (changes: Pick<Partial<AppState>, 'pins' | 'folderColors'>) => void
+  /** A folder was renamed or moved, and the new folders are already loaded. */
+  onFolderMoved: (from: string, to: string) => void
   /** Reads the folders again after a change. */
   refresh: () => Promise<void>
   /** Shows a problem, or clears the last one for null. */
@@ -39,22 +51,22 @@ interface FolderViewProps {
 type OpenDialog =
   { kind: 'new'; parent: string } | { kind: 'rename' | 'move' | 'delete'; item: Item }
 
-/** A folder page with its right-click menu, its dialogs and the changes they make. */
-function FolderView({
+/** The right-click menu of files and folders, its dialogs and the changes they make. */
+function ItemMenu({
+  target,
   tree,
   folder,
   state,
-  onOpenFolder,
+  onClose,
   onOpen,
   onCreateDoc,
   onStateChange,
+  onFolderMoved,
   refresh,
   onError
-}: FolderViewProps): React.JSX.Element {
-  const [menu, setMenu] = useState<{ x: number; y: number; entries: MenuEntry[] } | null>(null)
+}: ItemMenuProps): React.JSX.Element {
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const busy = useRef(false)
-  const closeMenu = useCallback(() => setMenu(null), [])
   const closeDialog = useCallback(() => setDialog(null), [])
 
   /** Closes the dialog, makes a change on disk and shows the result. */
@@ -75,28 +87,37 @@ function FolderView({
     }
   }
 
-  /** Takes over the new paths of pinned and colored folders after a rename or move. */
-  function keepPaths({ pins, folderColors }: AppState): void {
-    onStateChange({ pins, folderColors })
+  /** Renames or moves a folder, along with its pins, its color and its open page. */
+  async function changeFolder(from: string, change: () => Promise<MovedItem>): Promise<void> {
+    // The documents inside may be open, and their last edits belong in the old place.
+    await saveAll()
+    const { path, state } = await change()
+    onStateChange({ pins: state.pins, folderColors: state.folderColors })
+    await refresh()
+    onFolderMoved(from, path)
   }
 
   function rename(item: Item, name: string): void {
     if (name === itemName(item)) return closeDialog()
     run(`"${itemName(item)}" could not be renamed.`, async () => {
       if (item.kind === 'folder') {
-        keepPaths((await window.api.renameFolder(item.folder.path, name)).state)
+        const { path } = item.folder
+        await changeFolder(path, () => window.api.renameFolder(path, name))
       } else {
-        const doc = await window.api.readDoc(item.doc.path)
-        await window.api.saveDoc(item.doc.path, { ...doc, title: name })
+        await renameDoc(item.doc, name)
       }
     })
   }
 
   function move(item: Item, toFolder: string): void {
     run(`"${itemName(item)}" could not be moved.`, async () => {
-      const { state } = await window.api.moveItem(itemPath(item), toFolder)
-      // Documents are pinned by id, so only a folder's path matters.
-      if (item.kind === 'folder') keepPaths(state)
+      const path = itemPath(item)
+      if (item.kind === 'folder') {
+        await changeFolder(path, () => window.api.moveItem(path, toFolder))
+      } else {
+        await saveAll()
+        await window.api.moveItem(path, toFolder)
+      }
     })
   }
 
@@ -114,7 +135,7 @@ function FolderView({
       const colors: MenuEntry[] =
         item.kind === 'folder' && state ? ['divider', colorEntry(item.folder.path, state)] : []
       // The four root folders are fixed, apart from their color.
-      if (!folder) return [open, ...colors]
+      if (!itemPath(item).includes('/')) return [open, ...colors]
       return [
         open,
         { label: 'Rename', onSelect: () => setDialog({ kind: 'rename', item }) },
@@ -143,21 +164,13 @@ function FolderView({
     ]
   }
 
+  const entries = target ? menuEntries(target.item) : []
+
   return (
     <>
-      <FolderPage
-        key={folder?.path ?? ''}
-        tree={tree}
-        folder={folder}
-        onOpenFolder={onOpenFolder}
-        onOpen={onOpen}
-        onMenu={(place, item) => {
-          const entries = menuEntries(item)
-          setMenu(entries.length > 0 ? { ...place, entries } : null)
-        }}
-      />
-
-      {menu && <ContextMenu {...menu} onClose={closeMenu} />}
+      {target && entries.length > 0 && (
+        <ContextMenu x={target.x} y={target.y} entries={entries} onClose={onClose} />
+      )}
 
       {dialog?.kind === 'new' && (
         <NameDialog
@@ -210,4 +223,4 @@ function FolderView({
   )
 }
 
-export default FolderView
+export default ItemMenu

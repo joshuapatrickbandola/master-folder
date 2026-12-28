@@ -1,7 +1,7 @@
 // Loads an open document, and saves its edits even after its tab is left or closed.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { messageOf } from '../../../shared/messages'
-import type { Doc } from '../../../shared/types'
+import type { Doc, DocSummary } from '../../../shared/types'
 import { createAutosave, type Autosave } from './autosave'
 
 export interface OpenDocument {
@@ -17,6 +17,8 @@ interface Entry {
   autosave: Autosave
   /** Where the document was last seen on disk. */
   path: string
+  /** Changes the document on its open page. Null while it is not shown. */
+  edit: OpenDocument['edit'] | null
 }
 
 // Kept outside the page, so edits that could not be saved survive a change of tab.
@@ -49,6 +51,17 @@ export function useDocument({ id, path, refresh, onSaveError }: UseDocumentOptio
     }
   }, [id, path, refresh, onSaveError])
 
+  const edit = useCallback<OpenDocument['edit']>(
+    (changes) => {
+      if (!latest.current) return
+      const next = { ...latest.current, ...changes } as Doc
+      latest.current = next
+      setDoc(next)
+      entries.get(id)?.autosave.edit(next)
+    },
+    [id]
+  )
+
   useEffect(() => {
     let active = true
     const entry = entries.get(id)
@@ -61,6 +74,7 @@ export function useDocument({ id, path, refresh, onSaveError }: UseDocumentOptio
       if (!active) return
       latest.current = loaded
       setDoc(loaded)
+      entry.edit = edit
     }
     load(entry).catch((problem) => {
       console.error(problem)
@@ -69,20 +83,10 @@ export function useDocument({ id, path, refresh, onSaveError }: UseDocumentOptio
 
     return () => {
       active = false
+      entry.edit = null
       entry.autosave.flush()
     }
-  }, [id])
-
-  const edit = useCallback<OpenDocument['edit']>(
-    (changes) => {
-      if (!latest.current) return
-      const next = { ...latest.current, ...changes } as Doc
-      latest.current = next
-      setDoc(next)
-      entries.get(id)?.autosave.edit(next)
-    },
-    [id]
-  )
+  }, [id, edit])
 
   return { doc, error, edit }
 }
@@ -91,6 +95,28 @@ export function useDocument({ id, path, refresh, onSaveError }: UseDocumentOptio
 export async function saveAll(): Promise<boolean> {
   const results = await Promise.all([...entries.values()].map((entry) => entry.autosave.flush()))
   return results.every(Boolean)
+}
+
+/**
+ * Gives a document another title. If it is open, or has edits that could not be saved, the
+ * title is added to those, or the next save would bring the old title back.
+ */
+export async function renameDoc({ id, path }: DocSummary, title: string): Promise<void> {
+  const entry = entries.get(id)
+  if (entry?.edit) {
+    entry.edit({ title })
+    await entry.autosave.flush()
+    return
+  }
+  await entry?.autosave.flush()
+  const unsaved = entry?.autosave.unsaved()
+  if (entry && unsaved) {
+    entry.autosave.edit({ ...unsaved, title })
+    await entry.autosave.flush()
+    return
+  }
+  const doc = await window.api.readDoc(path)
+  await window.api.saveDoc(path, { ...doc, title })
 }
 
 /**
@@ -140,6 +166,7 @@ function createEntry(
 ): Entry {
   const entry: Entry = {
     path,
+    edit: null,
     autosave: createAutosave({
       path,
       save: async (path, doc) => {

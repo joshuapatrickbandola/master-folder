@@ -1,7 +1,11 @@
 // Keys that several pages listen for.
 
-/** The menu key, or Shift+F10 on keyboards without one. */
+/**
+ * The menu key, or Shift+F10 on keyboards without one, when it is meant for the page. A row
+ * in the sidebar opens its own menu, unless it is the row of the open page.
+ */
 export function isMenuKey(event: KeyboardEvent): boolean {
+  if (document.activeElement?.matches('[data-has-menu]:not([aria-current])')) return false
   return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')
 }
 
