@@ -1,0 +1,41 @@
+/* In the upper right corner of the page, below the tabs. It stays there while the page
+   scrolls, and leaves room for the scrollbar. */
+.control {
+  position: fixed;
+  top: 54px;
+  right: 28px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--bwhite-2);
+  color: var(--bblack-3);
+  font: var(--type-small);
+}
+
+.button {
+  width: 30px;
+  height: 100%;
+  border-radius: 14px;
+  font: var(--type-label);
+}
+
+.button:hover {
+  color: var(--bblack-1);
+}
+
+.button:disabled {
+  color: var(--bblack-5);
+  cursor: default;
+}
+
+.button:focus-visible {
+  outline: 1px solid var(--bblack-4);
+}
+
+/* As wide as the biggest number, so the buttons stay in place. */
+.value {
+  min-width: 34px;
+  text-align: center;
+}

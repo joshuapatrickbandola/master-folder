@@ -132,6 +132,8 @@ function App(): React.JSX.Element | null {
       summary={doc}
       isNew={doc.id === newDoc}
       tree={tree ?? []}
+      zoom={state && (state.pageZoom ?? 1)}
+      onZoomChange={(pageZoom) => updateState({ pageZoom })}
       refresh={refresh}
       onError={setActionError}
       onSaveError={setSaveError}

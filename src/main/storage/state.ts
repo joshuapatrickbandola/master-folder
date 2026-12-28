@@ -83,7 +83,8 @@ function isState(data: unknown): data is AppState {
     // Added in version 1.1, so older files do not have it.
     (state.folderColors === undefined || isColors(state.folderColors)) &&
     // Added in version 1.2.
-    (state.zoom === undefined || isZoom(state.zoom))
+    (state.zoom === undefined || isZoom(state.zoom)) &&
+    (state.pageZoom === undefined || isZoom(state.pageZoom))
   )
 }
 

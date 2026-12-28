@@ -33,6 +33,8 @@ interface RichTextProps {
   saveImage: (file: File) => Promise<string>
   /** Shows a problem, or clears the last one for null. Only read when the page opens. */
   onError: (message: string | null) => void
+  /** Holds the toolbar. It is outside the zoomed page, where its place would be wrong. */
+  toolbarPlace: React.RefObject<HTMLElement | null>
 }
 
 /** The writing area of a journal entry or lecture note. */
@@ -42,7 +44,8 @@ function RichText({
   placeholder,
   onChange,
   saveImage,
-  onError
+  onError,
+  toolbarPlace
 }: RichTextProps): React.JSX.Element {
   const [extensions] = useState(() => [
     ...editorExtensions(placeholder),
@@ -64,6 +67,7 @@ function RichText({
       extensions={extensions}
       hasCursor={hasCursor}
       onChange={onChange}
+      toolbarPlace={toolbarPlace}
     />
   )
 }
@@ -73,13 +77,15 @@ interface WritingAreaProps {
   extensions: Extensions
   hasCursor: boolean
   onChange: (content: JSONContent) => void
+  toolbarPlace: React.RefObject<HTMLElement | null>
 }
 
 function WritingArea({
   content,
   extensions,
   hasCursor,
-  onChange
+  onChange,
+  toolbarPlace
 }: WritingAreaProps): React.JSX.Element {
   const editor = useEditor({
     extensions,
@@ -102,6 +108,7 @@ function WritingArea({
       <BubbleMenu
         editor={editor}
         options={TOOLBAR_POSITION}
+        appendTo={() => toolbarPlace.current ?? document.body}
         // Not for a clicked image, which has no text to format.
         shouldShow={({ editor, state: { doc, selection } }) =>
           editor.isEditable &&

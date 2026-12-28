@@ -46,6 +46,7 @@ describe('readState and writeState', () => {
     ['a newer version', '{"schemaVersion":2}'],
     ['missing settings', '{"schemaVersion":1}'],
     ['a bad size', JSON.stringify({ ...example, zoom: 40 })],
+    ['a bad page size', JSON.stringify({ ...example, pageZoom: '1' })],
     ['a bad pin', JSON.stringify({ ...example, pins: [{ kind: 'folder' }] })]
   ])('sets %s aside and starts with defaults', async (_, text) => {
     await mkdir(appFolder)
@@ -57,9 +58,10 @@ describe('readState and writeState', () => {
     expect(await readFile(join(appFolder, kept), 'utf8')).toBe(text)
   })
 
-  it('keeps the size of the app', async () => {
-    await writeState(data, { ...example, zoom: 1.25 })
-    expect((await readState(data)).zoom).toBe(1.25)
+  it('keeps the size of the app and of pages', async () => {
+    const sizes = { zoom: 1.25, pageZoom: 0.9 }
+    await writeState(data, { ...example, ...sizes })
+    expect(await readState(data)).toEqual({ ...example, ...sizes })
   })
 
   it('does not treat a file it cannot open as damaged', async () => {
