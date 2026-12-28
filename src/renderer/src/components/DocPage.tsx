@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
+import { hasBody } from '../../../shared/hasBody'
 import { messageOf } from '../../../shared/messages'
 import type { DocSummary, FolderNode } from '../../../shared/types'
-import { hasBody } from '../lib/hasBody'
 import { moveTargets, type Item } from '../lib/items'
-import { useDocument } from '../lib/useDocument'
+import { keepDoc, useDocument } from '../lib/useDocument'
 import DocHeader from './DocHeader'
 import styles from './DocPage.module.css'
 import MoveDialog from './MoveDialog'
@@ -53,6 +53,7 @@ function DocPage({
   async function move(toFolder: string): Promise<void> {
     setMoving(false)
     onError(null)
+    keepDoc(id)
     try {
       await window.api.moveItem(path, toFolder)
     } catch (problem) {

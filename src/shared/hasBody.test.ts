@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Doc } from '../../../shared/types'
+import type { Doc } from './types'
 import { hasBody } from './hasBody'
 
 const doc = (contents: object): Doc =>

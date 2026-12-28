@@ -14,7 +14,7 @@ import { FolderColorsContext } from './lib/folderColors'
 import type { Item } from './lib/items'
 import { closeTab, nextTab, openTab, tabDocs, type Tabs } from './lib/tabs'
 import { findFolder } from './lib/tree'
-import { useSaveBeforeClosing } from './lib/useDocument'
+import { removeIfBlank, startNewDoc, useSaveBeforeClosing } from './lib/useDocument'
 import { useLibrary } from './lib/useLibrary'
 import { useTabShortcuts } from './lib/useTabShortcuts'
 import { useZoomShortcuts } from './lib/zoom'
@@ -82,6 +82,7 @@ function App(): React.JSX.Element | null {
     creating.current = true
     try {
       const { doc } = await window.api.createDoc(type, folder)
+      startNewDoc(doc.id)
       await refresh()
       openDoc(doc.id)
       setNewDoc(doc.id)
@@ -99,10 +100,11 @@ function App(): React.JSX.Element | null {
   const shownTabs = docs.map(({ id }) => id)
   const doc = docs.find(({ id }) => id === tabs.activeTab)
 
-  function close(id: string): void {
+  async function close(id: string): Promise<void> {
     const next = closeTab(tabs, id, shownTabs)
     if (next.activeTab === null && docs.length === 1) setView({ kind: 'home' })
     setTabs(next)
+    if (await removeIfBlank(id)) await refresh()
   }
 
   useTabShortcuts({

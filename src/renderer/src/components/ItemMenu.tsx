@@ -5,7 +5,7 @@ import { ROOT_FOLDERS, type AppState, type DocType, type FolderNode } from '../.
 import { FOLDER_COLORS } from '../lib/colors'
 import { colorOf, withColor } from '../lib/folderColors'
 import { isPinned, itemName, itemPath, moveTargets, togglePin, type Item } from '../lib/items'
-import { deleteAndForget, renameDoc, saveAll } from '../lib/useDocument'
+import { deleteAndForget, keepDoc, renameDoc, saveAll } from '../lib/useDocument'
 import ContextMenu, { type MenuEntry } from './ContextMenu'
 import Dialog from './Dialog'
 import styles from './Dialog.module.css'
@@ -115,6 +115,7 @@ function ItemMenu({
       if (item.kind === 'folder') {
         await changeFolder(path, () => window.api.moveItem(path, toFolder))
       } else {
+        keepDoc(item.doc.id)
         await saveAll()
         await window.api.moveItem(path, toFolder)
       }
@@ -144,7 +145,10 @@ function ItemMenu({
           ? [
               {
                 label: isPinned(state.pins, item) ? 'Unpin' : 'Pin to sidebar',
-                onSelect: () => onStateChange({ pins: togglePin(state.pins, item) })
+                onSelect: () => {
+                  if (item.kind === 'doc') keepDoc(item.doc.id)
+                  onStateChange({ pins: togglePin(state.pins, item) })
+                }
               }
             ]
           : []),

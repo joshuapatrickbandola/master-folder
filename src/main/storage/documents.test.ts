@@ -3,7 +3,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DocType, TodoDoc } from '../../shared/types'
-import { createDoc, oneAtATime, readDoc, saveDoc } from './documents'
+import { createDoc, oneAtATime, readDoc, removeBlankDoc, saveDoc } from './documents'
 import { UnreadableFileError } from './files'
 import { UnsafePathError } from './paths'
 
@@ -163,4 +163,33 @@ it('continues with later changes after one fails', async () => {
   const next = oneAtATime(async () => 'done')
   await expect(failing).rejects.toThrow('failed')
   expect(await next).toBe('done')
+})
+
+describe('removeBlankDoc', () => {
+  it.each<[DocType, string]>([
+    ['todo', 'To do'],
+    ['journal', 'Journal'],
+    ['lecture', 'Lectures'],
+    ['plan', 'Plans']
+  ])('removes a new %s', async (type, folder) => {
+    const { path, doc } = await createDoc(data, type, folder, JAN_27)
+    expect(await removeBlankDoc(data, path, doc.id)).toBe(true)
+    expect((await readdir(join(data, folder))).filter((name) => name.endsWith('.json'))).toEqual([])
+  })
+
+  it('keeps a document with a title, a subtitle or something in it', async () => {
+    const item = { id: '1', text: 'Milk', notes: '', done: false }
+    for (const change of [{ title: 'Shopping' }, { subtitle: 'Today' }, { items: [item] }]) {
+      const { path, doc } = await newTodo()
+      const saved = await saveDoc(data, path, { ...doc, ...change }, JAN_28)
+      expect(await removeBlankDoc(data, saved.path, doc.id)).toBe(false)
+      expect(await readDoc(data, saved.path)).toEqual(saved.doc)
+    }
+  })
+
+  it('keeps another document that has the path now', async () => {
+    const { path, doc } = await newTodo()
+    expect(await removeBlankDoc(data, path, 'other')).toBe(false)
+    expect(await readDoc(data, path)).toEqual(doc)
+  })
 })

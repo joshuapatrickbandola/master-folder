@@ -4,7 +4,7 @@ import { API_METHODS, apiChannel, type Api, type MovedItem } from '../shared/api
 import type { AppState } from '../shared/types'
 import { imageUrl } from './imageProtocol'
 import { changeLibrary, type Library } from './library'
-import { createDoc, readDoc } from './storage/documents'
+import { createDoc, readDoc, removeBlankDoc } from './storage/documents'
 import { createFolder, deleteItem, moveItem, renameFolder, scanFolders } from './storage/folders'
 import { addImage } from './storage/images'
 import { saveOrRestore } from './storage/recover'
@@ -32,6 +32,7 @@ export function registerApi(library: Library): void {
     createDoc: (type, folder) => createDoc(library.folder, type, folder),
     readDoc: (path) => readDoc(library.folder, path),
     saveDoc: (path, doc) => saveOrRestore(library.folder, path, doc),
+    removeBlankDoc: (path, id) => removeBlankDoc(library.folder, path, id),
     addImage: async (docId, name, data) =>
       imageUrl(await addImage(library.folder, docId, name, data)),
 

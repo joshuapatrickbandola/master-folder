@@ -1,8 +1,9 @@
 // Creates, opens and saves documents. Paths are relative to the data folder and
 // use "/", such as "To do/MATA 2627/01-27-2027.todo.json".
 import { randomUUID } from 'crypto'
-import { readdir } from 'fs/promises'
+import { readdir, unlink } from 'fs/promises'
 import { join } from 'path'
+import { hasBody } from '../../shared/hasBody'
 import { DEFAULT_TITLE, ROOT_FOLDERS, type Doc, type DocType } from '../../shared/types'
 import { readJson, renameWithRetry, UnreadableFileError, writeJson } from './files'
 import { docExtension, docTypeOf, resolveInside, safeName, uniqueName } from './paths'
@@ -86,6 +87,20 @@ export function saveDoc(
     await writeJson(await resolveInside(dataFolder, path), next)
     if (next.title === saved.title) return { path, doc: next }
     return { path: await renameToTitle(dataFolder, path, next), doc: next }
+  })
+}
+
+/**
+ * Erases a document that is still as empty as a new one, and returns whether it did. This
+ * is the only place that erases a file, so it looks at what is really on the disk.
+ */
+export function removeBlankDoc(dataFolder: string, path: string, id: string): Promise<boolean> {
+  return oneAtATime(async () => {
+    const doc = await readDoc(dataFolder, path)
+    const isBlank = doc.title === DEFAULT_TITLE && doc.subtitle.trim() === '' && !hasBody(doc)
+    if (doc.id !== id || !isBlank) return false
+    await unlink(await resolveInside(dataFolder, path))
+    return true
   })
 }
 

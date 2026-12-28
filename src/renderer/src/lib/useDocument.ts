@@ -24,6 +24,37 @@ interface Entry {
 // Kept outside the page, so edits that could not be saved survive a change of tab.
 const entries = new Map<string, Entry>()
 
+// The documents made since the app started that are removed if they are still blank when
+// their tab or the app closes. Any other document stays, even if it is blank.
+const newDocs = new Set<string>()
+
+/** Call this for a document that was just created. */
+export function startNewDoc(id: string): void {
+  newDocs.add(id)
+}
+
+/** Keeps a new document even if it stays blank, because it was moved or pinned. */
+export function keepDoc(id: string): void {
+  newDocs.delete(id)
+}
+
+export function keepAllDocs(): void {
+  newDocs.clear()
+}
+
+/** Removes a new document if nothing was written in it. Returns whether it did. */
+export async function removeIfBlank(id: string): Promise<boolean> {
+  const entry = entries.get(id)
+  if (!newDocs.delete(id) || !entry) return false
+  try {
+    return (await entry.autosave.flush()) && (await window.api.removeBlankDoc(entry.path, id))
+  } catch (problem) {
+    // It stays as a blank document, which does no harm.
+    console.error(problem)
+    return false
+  }
+}
+
 interface UseDocumentOptions {
   id: string
   /** From the latest scan, so it follows a move or rename. */
@@ -132,24 +163,27 @@ export async function deleteAndForget(path: string): Promise<void> {
   }
 }
 
-/** Saves the last edits before the window closes. Use it once, for the whole app. */
+/** Saves the last edits, and removes blank new documents, before the window closes. Use it once, for the whole app. */
 export function useSaveBeforeClosing(): void {
   useEffect(() => {
     let leaving = false
 
     async function saveAndClose(): Promise<void> {
       if (
-        (await saveAll()) ||
-        window.confirm('Your last changes could not be saved. Close anyway and lose them?')
+        !(await saveAll()) &&
+        !window.confirm('Your last changes could not be saved. Close anyway and lose them?')
       ) {
-        leaving = true
-        window.close()
+        return
       }
+      await Promise.all([...newDocs].map(removeIfBlank))
+      leaving = true
+      window.close()
     }
 
     function handleClose(event: BeforeUnloadEvent): void {
-      if (leaving || ![...entries.values()].some((entry) => entry.autosave.unsaved())) return
-      // Keeps the window open until the save is done.
+      const isUnsaved = [...entries.values()].some((entry) => entry.autosave.unsaved())
+      if (leaving || (!isUnsaved && newDocs.size === 0)) return
+      // Keeps the window open until everything is saved and blank documents are removed.
       event.preventDefault()
       saveAndClose()
     }

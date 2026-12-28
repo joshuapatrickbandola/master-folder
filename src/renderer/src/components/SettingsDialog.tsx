@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { nextZoom } from '../lib/zoom'
 import { useAppInfo } from '../lib/useAppInfo'
-import { saveAll } from '../lib/useDocument'
+import { keepAllDocs, saveAll } from '../lib/useDocument'
 import { messageOf } from '../../../shared/messages'
 import Dialog from './Dialog'
 import styles from './Dialog.module.css'
@@ -37,6 +37,7 @@ function SettingsDialog({ zoom, onZoomChange, onClose }: SettingsDialogProps): R
       if (!(await saveAll())) {
         setProblem('Your last changes could not be saved, so the folder was not changed.')
       } else if (await window.api.changeDataFolder()) {
+        keepAllDocs()
         // Everything on the page belongs to the old folder.
         window.location.reload()
         return

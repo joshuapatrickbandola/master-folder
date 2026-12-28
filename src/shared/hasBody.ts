@@ -1,12 +1,11 @@
-import type { Doc } from '../../../shared/types'
-import { isEmpty } from './todoItems'
+import type { Doc } from './types'
 
 /** Whether anything has been written or added below the header of a document. */
 export function hasBody(doc: Doc): boolean {
   switch (doc.type) {
     case 'todo':
       // A new to-do already has one empty item.
-      return doc.items.some((item) => !isEmpty(item))
+      return doc.items.some((item) => item.text !== '' || item.notes !== '')
     case 'plan':
       return doc.nodes.length > 0
     default:

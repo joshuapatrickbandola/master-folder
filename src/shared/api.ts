@@ -27,6 +27,11 @@ export interface Api {
   createDoc(type: DocType, folder: string): Promise<OpenedDoc>
   readDoc(path: string): Promise<Doc>
   saveDoc(path: string, doc: Doc): Promise<OpenedDoc>
+  /**
+   * Removes a document that nothing was written in, without the Recycle Bin. Returns false,
+   * and changes nothing, if there is something in it.
+   */
+  removeBlankDoc(path: string, id: string): Promise<boolean>
   /** Saves a copy of an image for a document and returns the address that shows it. */
   addImage(docId: string, name: string, data: Uint8Array): Promise<string>
 
@@ -57,6 +62,7 @@ const METHODS: Record<keyof Api, true> = {
   createDoc: true,
   readDoc: true,
   saveDoc: true,
+  removeBlankDoc: true,
   addImage: true,
   createFolder: true,
   renameFolder: true,
