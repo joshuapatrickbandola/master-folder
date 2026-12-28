@@ -1,10 +1,10 @@
-/* In the 1440 x 1024 design this block starts at x 535, y 185, which is 43px less
-   on the left than on the right. It moves up in shorter windows. */
+/* As wide as the cards, and centered in the page with or without the sidebar. It starts
+   185px from the top in the 1440 x 1024 design, and moves up in shorter windows. */
 .home {
-  width: 626px;
+  width: 583px;
   max-width: 100%;
   margin: 0 auto;
-  padding: min(185px, 18.07vh) 43px 48px 0;
+  padding: min(185px, 18.07vh) 0 48px;
 }
 
 .headline {
