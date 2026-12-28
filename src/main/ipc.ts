@@ -1,6 +1,7 @@
 // Answers requests from the page. The storage code checks every path it is given.
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron'
 import { API_METHODS, apiChannel, type Api, type MovedItem } from '../shared/api'
+import type { AppState } from '../shared/types'
 import { imageUrl } from './imageProtocol'
 import { changeLibrary, type Library } from './library'
 import { createDoc, readDoc } from './storage/documents'
@@ -21,6 +22,10 @@ export function registerApi(library: Library): void {
     return { path, state: updated }
   }
 
+  function applyZoom({ zoom = 1 }: AppState): void {
+    for (const window of BrowserWindow.getAllWindows()) window.webContents.setZoomFactor(zoom)
+  }
+
   const api: Api = {
     scanFolders: () => scanFolders(library.folder),
 
@@ -35,10 +40,16 @@ export function registerApi(library: Library): void {
     moveItem: (path, toFolder) => withState(path, moveItem(library.folder, path, toFolder)),
     deleteItem: (path) => deleteItem(library.folder, path, (fullPath) => shell.trashItem(fullPath)),
 
-    readState: () => readState(library.folder),
+    readState: async () => {
+      const state = await readState(library.folder)
+      // The page waits for the state, so it is never seen in another size first.
+      applyZoom(state)
+      return state
+    },
     writeState: (state) => {
       // The page and the title bar both follow this.
       nativeTheme.themeSource = state.theme
+      applyZoom(state)
       return writeState(library.folder, state)
     },
 

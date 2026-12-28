@@ -123,4 +123,6 @@ export interface AppState {
   sidebarCollapsed: boolean
   /** Colors such as "#ffb8d2" by folder path, for folders that have their own. */
   folderColors?: Record<string, string>
+  /** The size of everything in the app, such as 1.25. Left out for the usual size. */
+  zoom?: number
 }

@@ -45,6 +45,7 @@ describe('readState and writeState', () => {
     ['half a file', '{"schemaVersion":1,"pins":['],
     ['a newer version', '{"schemaVersion":2}'],
     ['missing settings', '{"schemaVersion":1}'],
+    ['a bad size', JSON.stringify({ ...example, zoom: 40 })],
     ['a bad pin', JSON.stringify({ ...example, pins: [{ kind: 'folder' }] })]
   ])('sets %s aside and starts with defaults', async (_, text) => {
     await mkdir(appFolder)
@@ -54,6 +55,11 @@ describe('readState and writeState', () => {
     const kept = 'state.damaged-2027-01-27T09-30-00-000Z.json'
     expect(await readdir(appFolder)).toEqual([kept])
     expect(await readFile(join(appFolder, kept), 'utf8')).toBe(text)
+  })
+
+  it('keeps the size of the app', async () => {
+    await writeState(data, { ...example, zoom: 1.25 })
+    expect((await readState(data)).zoom).toBe(1.25)
   })
 
   it('does not treat a file it cannot open as damaged', async () => {

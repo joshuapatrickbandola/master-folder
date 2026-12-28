@@ -81,13 +81,20 @@ function isState(data: unknown): data is AppState {
     (state.theme === 'light' || state.theme === 'dark') &&
     typeof state.sidebarCollapsed === 'boolean' &&
     // Added in version 1.1, so older files do not have it.
-    (state.folderColors === undefined || isColors(state.folderColors))
+    (state.folderColors === undefined || isColors(state.folderColors)) &&
+    // Added in version 1.2.
+    (state.zoom === undefined || isZoom(state.zoom))
   )
 }
 
 function isColors(data: unknown): boolean {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return false
   return Object.values(data).every((color) => /^#[0-9a-f]{6}$/i.test(String(color)))
+}
+
+/** Far outside the sizes in Settings, the app could be too small or big to use. */
+function isZoom(data: unknown): boolean {
+  return typeof data === 'number' && data >= 0.5 && data <= 2
 }
 
 function isPin(data: unknown): boolean {

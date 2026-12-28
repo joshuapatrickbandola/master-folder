@@ -17,6 +17,7 @@ import { findFolder } from './lib/tree'
 import { useSaveBeforeClosing } from './lib/useDocument'
 import { useLibrary } from './lib/useLibrary'
 import { useTabShortcuts } from './lib/useTabShortcuts'
+import { useZoomShortcuts } from './lib/zoom'
 
 /** The page behind the tabs. A null path is the page with the root folders. */
 type View = { kind: 'home' } | { kind: 'folder'; path: string | null }
@@ -112,6 +113,10 @@ function App(): React.JSX.Element | null {
     }
   })
 
+  const zoom = state?.zoom ?? 1
+  const setZoom = (zoom: number): void => updateState({ zoom })
+  useZoomShortcuts(zoom, setZoom)
+
   const message = actionError ?? saveError ?? error
   // Wait for both, so the sidebar does not appear empty and then fill in.
   const ready = message !== null || (tree !== null && state !== null)
@@ -189,7 +194,13 @@ function App(): React.JSX.Element | null {
         />
 
         {openDialog === 'info' && <InfoDialog onClose={() => setOpenDialog(null)} />}
-        {openDialog === 'settings' && <SettingsDialog onClose={() => setOpenDialog(null)} />}
+        {openDialog === 'settings' && (
+          <SettingsDialog
+            zoom={state && zoom}
+            onZoomChange={setZoom}
+            onClose={() => setOpenDialog(null)}
+          />
+        )}
 
         {message && <Message key={message} text={message} onClose={() => setActionError(null)} />}
       </div>

@@ -62,9 +62,10 @@ async function start(): Promise<void> {
   await app.whenReady()
   electronApp.setAppUserModelId('com.hoxxvii.masterfolder')
 
-  // F12 opens DevTools in development; reload shortcuts are off in the built app.
+  // F12 opens DevTools in development; reload shortcuts are off in the built app. The page
+  // has its own shortcuts for zooming, so those keys are let through.
   app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
+    optimizer.watchWindowShortcuts(window, { zoom: true })
   })
 
   // Before the window opens, so it does not start in the wrong colors.

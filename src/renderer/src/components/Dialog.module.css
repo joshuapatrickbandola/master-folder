@@ -49,6 +49,13 @@
   margin: 12px 0 16px;
 }
 
+/* As wide as the biggest number, so the buttons stay in place. */
+.size {
+  min-width: 44px;
+  align-self: center;
+  text-align: center;
+}
+
 .shortcuts {
   display: grid;
   grid-template-columns: 1fr 1fr;

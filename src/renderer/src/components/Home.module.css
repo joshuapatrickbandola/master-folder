@@ -1,8 +1,9 @@
 /* As wide as the cards, and centered in the page with or without the sidebar. It starts
-   185px from the top in the 1440 x 1024 design, and moves up in shorter windows. */
+   185px from the top in the 1440 x 1024 design, and moves up in shorter windows.
+   In a narrow window or a big size, the cards go below each other. */
 .home {
   width: 583px;
-  max-width: 100%;
+  max-width: calc(100% - 48px);
   margin: 0 auto;
   padding: min(185px, 18.07vh) 0 48px;
 }
@@ -14,7 +15,8 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(2, 275px);
+  grid-template-columns: repeat(auto-fit, 275px);
+  justify-content: center;
   gap: 41px 33px;
 }
 

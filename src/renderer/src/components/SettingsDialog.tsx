@@ -1,12 +1,20 @@
 import { useState } from 'react'
+import { nextZoom } from '../lib/zoom'
 import { useAppInfo } from '../lib/useAppInfo'
 import { saveAll } from '../lib/useDocument'
 import { messageOf } from '../../../shared/messages'
 import Dialog from './Dialog'
 import styles from './Dialog.module.css'
 
-/** Where the user's files are kept. */
-function SettingsDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
+interface SettingsDialogProps {
+  /** The size of the app, or null if it could not be loaded. */
+  zoom: number | null
+  onZoomChange: (zoom: number) => void
+  onClose: () => void
+}
+
+/** The size of the app, and where the user's files are kept. */
+function SettingsDialog({ zoom, onZoomChange, onClose }: SettingsDialogProps): React.JSX.Element {
   const info = useAppInfo()
   const [problem, setProblem] = useState<string | null>(null)
   /** The user is picking a folder, or the files are being copied. */
@@ -53,6 +61,17 @@ function SettingsDialog({ onClose }: { onClose: () => void }): React.JSX.Element
       onConfirm={close}
       onClose={close}
     >
+      {zoom !== null && (
+        <>
+          <h3 className={styles.heading}>Size</h3>
+          <div className={styles.pills}>
+            <ZoomButton label="Smaller" sign="−" to={nextZoom(zoom, -1)} onChange={onZoomChange} />
+            <output className={styles.size}>{Math.round(zoom * 100)}%</output>
+            <ZoomButton label="Bigger" sign="+" to={nextZoom(zoom, 1)} onChange={onZoomChange} />
+          </div>
+        </>
+      )}
+
       <h3 className={styles.heading}>Where your files are kept</h3>
       <p className={styles.text}>{info?.dataFolder}</p>
       <div className={styles.pills}>
@@ -82,6 +101,29 @@ function SettingsDialog({ onClose }: { onClose: () => void }): React.JSX.Element
         </p>
       )}
     </Dialog>
+  )
+}
+
+interface ZoomButtonProps {
+  label: string
+  sign: string
+  /** Null at the smallest or biggest size. */
+  to: number | null
+  onChange: (zoom: number) => void
+}
+
+function ZoomButton({ label, sign, to, onChange }: ZoomButtonProps): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      className={`${styles.button} ${styles.pill}`}
+      aria-label={label}
+      title={label}
+      disabled={to === null}
+      onClick={() => to !== null && onChange(to)}
+    >
+      {sign}
+    </button>
   )
 }
 
