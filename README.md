@@ -22,6 +22,16 @@ Your documents are saved in a folder called `Master Folder` inside your Windows 
 
 The app does not make backups for you. To back up your documents, copy that folder somewhere safe.
 
+## Lock your journals
+
+To set one passcode for all your journals, click the gear at the bottom of the sidebar and choose **Set passcode**. This needs version 1.3.0 or newer.
+
+Your journals and their photos are then encrypted, and the app asks for the passcode the first time you open a journal after starting it. To lock them sooner, choose **Lock journals** in the same place. To-dos, lecture notes and plans are not encrypted.
+
+- **If you forget the passcode, your journals are lost.** Nobody can reset it or open them without it.
+- Do not delete the files called `journal-lock.json`. Your journals cannot be opened without them.
+- Copies made before you set the passcode, such as backups or files in the Recycle Bin, are not encrypted.
+
 ## Update
 
 The app does not check for updates. To update, close Master Folder, then download and open the newest installer. Your documents stay as they are.
