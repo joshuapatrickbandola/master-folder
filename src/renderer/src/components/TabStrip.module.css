@@ -13,6 +13,7 @@
   height: 42px;
   padding-right: 9px;
   overflow-x: auto;
+  font: var(--type-small);
   scrollbar-width: none;
 }
 

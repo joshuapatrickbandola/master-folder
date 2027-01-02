@@ -52,6 +52,8 @@ interface PlanCanvasProps {
 
 // The header starts in the same place as in other documents.
 const HEADER_WIDTH = 712
+// The same space above the title as in other documents.
+const HEADER_TOP = 56
 const MIN_MARGIN = 48
 
 // The room a new item needs, and how far it is from the one in use, for the menu key.
@@ -295,7 +297,7 @@ function nearestSide({ x, y, width, height }: DOMRect, atX: number, atY: number)
 function startOf(page: HTMLElement): Viewport {
   return {
     x: Math.round(Math.max(MIN_MARGIN, (page.clientWidth - HEADER_WIDTH) / 2)),
-    y: Math.round(Math.max(MIN_MARGIN, Math.min(window.innerHeight * 0.1924, 197))),
+    y: HEADER_TOP,
     zoom: 1
   }
 }
