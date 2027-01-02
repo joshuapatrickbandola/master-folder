@@ -1,6 +1,6 @@
 {
   "name": "master-folder",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "To-dos, journal, lecture notes and plans, kept on this computer",
   "main": "./out/main/index.js",
