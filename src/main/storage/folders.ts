@@ -6,12 +6,15 @@ import { join } from 'path'
 import {
   DEFAULT_TITLE,
   ROOT_FOLDERS,
+  type Doc,
   type DocSummary,
   type DocType,
   type FolderNode
 } from '../../shared/types'
-import { oneAtATime, readDoc } from './documents'
-import { renameWithRetry, writeJson } from './files'
+import { isSecretName, keyFor, oneAtATime, readDoc, readStored, writeDoc } from './documents'
+import { renameWithRetry } from './files'
+import { journalLock } from './journalKey'
+import { sealJournals } from './journals'
 import { docExtension, docTypeOf, isRootFolder, resolveInside, safeName, uniqueName } from './paths'
 
 /** Creates the data folder and its four root folders if they are missing. */
@@ -23,12 +26,21 @@ export async function ensureDataFolder(dataFolder: string): Promise<void> {
 
 /**
  * Reads the four root folders and everything inside them. The only files it changes
- * are documents copied in File Explorer, which get their own id.
+ * are documents copied in File Explorer, which get their own id, and journals that should
+ * be encrypted but are not. While journals are locked, they are left out.
  */
 export function scanFolders(dataFolder: string): Promise<FolderNode[]> {
   return oneAtATime(async () => {
+    const lock = await journalLock(dataFolder)
+    const found: Found = { isLocked: lock === 'locked', hasOpenJournal: false }
+    const scan = (name: string): Promise<FolderNode> => scanFolder(dataFolder, name, name, found)
     const roots = Object.values(ROOT_FOLDERS)
-    const tree = await Promise.all(roots.map((name) => scanFolder(dataFolder, name, name)))
+    const tree = await Promise.all(roots.map(scan))
+    // Such as one from a backup, or one that was in use when the passcode was set.
+    if (lock === 'unlocked' && found.hasOpenJournal) {
+      await sealJournals(dataFolder)
+      tree[roots.indexOf(ROOT_FOLDERS.journal)] = await scan(ROOT_FOLDERS.journal)
+    }
     await separateCopies(dataFolder, tree)
     return tree
   })
@@ -122,21 +134,43 @@ async function findItem(dataFolder: string, path: string): Promise<Item> {
   return { fullPath, parent: path.slice(0, slash), name, isFolder, type }
 }
 
-async function scanFolder(dataFolder: string, path: string, name: string): Promise<FolderNode> {
+interface Found {
+  isLocked: boolean
+  /** There is a journal that is not encrypted, or whose name can be read. */
+  hasOpenJournal: boolean
+}
+
+async function scanFolder(
+  dataFolder: string,
+  path: string,
+  name: string,
+  found: Found
+): Promise<FolderNode> {
   const node: FolderNode = { name, path, folders: [], docs: [], unreadable: [] }
   const entries = await readdir(join(dataFolder, path), { withFileTypes: true })
+  const secret: Doc[] = []
 
   // Links are neither files nor directories here, so they are skipped.
   await Promise.all(
     entries.map(async (entry) => {
       const entryPath = `${path}/${entry.name}`
       if (entry.isDirectory()) {
-        const folder = await scanFolder(dataFolder, entryPath, entry.name).catch(ignoreMissing)
+        // The names of folders can be private too.
+        if (found.isLocked && path === ROOT_FOLDERS.journal) return
+        const folder = await scanFolder(dataFolder, entryPath, entry.name, found).catch(
+          ignoreMissing
+        )
         if (folder) node.folders.push(folder)
       } else if (entry.isFile() && docTypeOf(entry.name)) {
+        if (found.isLocked && docTypeOf(entry.name) === 'journal') return
         try {
-          const doc = await summarise(dataFolder, entryPath).catch(ignoreMissing)
-          if (doc) node.docs.push(doc)
+          const stored = await readStored(dataFolder, entryPath).catch(ignoreMissing)
+          if (!stored) return
+          node.docs.push(summarise(entryPath, stored.doc))
+          if (stored.isSealed) secret.push(stored.doc)
+          if (stored.doc.type === 'journal' && !(stored.isSealed && isSecretName(entryPath))) {
+            found.hasOpenJournal = true
+          }
         } catch {
           node.unreadable.push(entryPath)
         }
@@ -144,14 +178,14 @@ async function scanFolder(dataFolder: string, path: string, name: string): Promi
     })
   )
 
+  numberSecret(node.docs, secret)
   node.folders.sort((a, b) => byName(a.name, b.name))
   node.docs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || byName(a.path, b.path))
   node.unreadable.sort(byName)
   return node
 }
 
-async function summarise(dataFolder: string, path: string): Promise<DocSummary> {
-  const { id, type, title, updatedAt } = await readDoc(dataFolder, path)
+function summarise(path: string, { id, type, title, updatedAt }: Doc): DocSummary {
   return { id, type, title: title + copyNumber(path, title, type), path, updatedAt }
 }
 
@@ -161,6 +195,21 @@ function copyNumber(path: string, title: string, type: DocType): string {
   const wanted = safeName(title, DEFAULT_TITLE)
   const rest = name.toLowerCase().startsWith(wanted.toLowerCase()) ? name.slice(wanted.length) : ''
   return /^ \(\d+\)$/.test(rest) ? rest : ''
+}
+
+/**
+ * Adds " (2)" to encrypted journals with the same title, as their file names do not have
+ * it. The oldest one keeps the title as it is.
+ */
+function numberSecret(docs: DocSummary[], secret: Doc[]): void {
+  const seen = new Map<string, number>()
+  for (const { id, title } of secret.sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const name = title.toLowerCase()
+    const count = (seen.get(name) ?? 0) + 1
+    seen.set(name, count)
+    const doc = docs.find((doc) => doc.id === id)
+    if (doc && count > 1) doc.title = `${title} (${count})`
+  }
 }
 
 /** Gives documents that share an id with another document a new one. */
@@ -176,7 +225,8 @@ async function separateCopies(dataFolder: string, tree: FolderNode[]): Promise<v
       try {
         const copy = await readDoc(dataFolder, doc.path)
         copy.id = randomUUID()
-        await writeJson(await resolveInside(dataFolder, doc.path), copy)
+        const key = await keyFor(dataFolder, copy.type)
+        await writeDoc(await resolveInside(dataFolder, doc.path), copy, key)
         doc.id = copy.id
       } catch {
         // A busy or read-only copy keeps the shared id until a later scan.

@@ -27,7 +27,12 @@ export function serveImages(library: Library): void {
       if (request.method !== 'GET' || host !== HOST) return notFound()
       const { bytes, mime } = await readImage(library.folder, decodeURIComponent(pathname.slice(1)))
       return new Response(new Uint8Array(bytes), {
-        headers: { 'Content-Type': mime, 'X-Content-Type-Options': 'nosniff' }
+        headers: {
+          'Content-Type': mime,
+          'X-Content-Type-Options': 'nosniff',
+          // An image from an encrypted journal must not end up in the browser's files.
+          'Cache-Control': 'no-store'
+        }
       })
     } catch (error) {
       // Missing or not allowed. The page shows a broken image either way.

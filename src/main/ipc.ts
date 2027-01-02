@@ -7,6 +7,14 @@ import { changeLibrary, type Library } from './library'
 import { createDoc, readDoc, removeBlankDoc } from './storage/documents'
 import { createFolder, deleteItem, moveItem, renameFolder, scanFolders } from './storage/folders'
 import { addImage } from './storage/images'
+import {
+  changePasscode,
+  lockJournals,
+  readLock,
+  removePasscode,
+  setPasscode,
+  unlockJournals
+} from './storage/journals'
 import { saveOrRestore } from './storage/recover'
 import { moveFolderState, readState, writeState } from './storage/state'
 
@@ -33,13 +41,20 @@ export function registerApi(library: Library): void {
     readDoc: (path) => readDoc(library.folder, path),
     saveDoc: (path, doc) => saveOrRestore(library.folder, path, doc),
     removeBlankDoc: (path, id) => removeBlankDoc(library.folder, path, id),
-    addImage: async (docId, name, data) =>
-      imageUrl(await addImage(library.folder, docId, name, data)),
+    addImage: async (docId, docType, name, data) =>
+      imageUrl(await addImage(library.folder, docId, docType, name, data)),
 
     createFolder: (parent, name) => createFolder(library.folder, parent, name),
     renameFolder: (path, name) => withState(path, renameFolder(library.folder, path, name)),
     moveItem: (path, toFolder) => withState(path, moveItem(library.folder, path, toFolder)),
     deleteItem: (path) => deleteItem(library.folder, path, (fullPath) => shell.trashItem(fullPath)),
+
+    journalLock: () => readLock(library.folder),
+    setPasscode: (passcode) => setPasscode(library.folder, passcode),
+    unlockJournals: (passcode) => unlockJournals(library.folder, passcode),
+    changePasscode: (passcode, next) => changePasscode(library.folder, passcode, next),
+    removePasscode: (passcode) => removePasscode(library.folder, passcode),
+    lockJournals: () => lockJournals(library.folder),
 
     readState: async () => {
       const state = await readState(library.folder)

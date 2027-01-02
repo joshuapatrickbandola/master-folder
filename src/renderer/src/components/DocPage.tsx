@@ -64,7 +64,12 @@ function DocPage({
   }
 
   async function saveImage(file: File): Promise<string> {
-    return window.api.addImage(id, file.name, new Uint8Array(await file.arrayBuffer()))
+    return window.api.addImage(
+      id,
+      summary.type,
+      file.name,
+      new Uint8Array(await file.arrayBuffer())
+    )
   }
 
   if (error) {

@@ -7,6 +7,7 @@ import Home from './components/Home'
 import InfoDialog from './components/InfoDialog'
 import ItemMenu, { type MenuTarget } from './components/ItemMenu'
 import Message from './components/Message'
+import PasscodeDialog, { type PasscodeTask } from './components/PasscodeDialog'
 import SettingsDialog from './components/SettingsDialog'
 import Sidebar from './components/Sidebar'
 import TabStrip from './components/TabStrip'
@@ -22,10 +23,19 @@ import { useZoomShortcuts } from './lib/zoom'
 /** The page behind the tabs. A null path is the page with the root folders. */
 type View = { kind: 'home' } | { kind: 'folder'; path: string | null }
 
+/** The dialog that asks for the passcode, and what to do once the journals are open. */
+interface PasscodeRequest {
+  task: PasscodeTask
+  onDone?: () => void
+}
+
 const NO_COLORS = {}
 
+const isInJournal = (path: string | null): boolean =>
+  path?.split('/')[0].toLowerCase() === ROOT_FOLDERS.journal.toLowerCase()
+
 function App(): React.JSX.Element | null {
-  const { tree, state, error, refresh, updateState } = useLibrary()
+  const { tree, lock, state, error, refresh, updateState } = useLibrary()
   const [view, setView] = useState<View>({ kind: 'home' })
   const [actionError, setActionError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -34,10 +44,17 @@ function App(): React.JSX.Element | null {
   /** The document that was just created, until another page opens. */
   const [newDoc, setNewDoc] = useState<string | null>(null)
   const [openDialog, setOpenDialog] = useState<'info' | 'settings' | null>(null)
+  const [passcode, setPasscode] = useState<PasscodeRequest | null>(null)
   const [menu, setMenu] = useState<MenuTarget | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
   const creating = useRef(false)
   useSaveBeforeClosing()
+
+  /** Does something with the journals, after asking for the passcode if they are locked. */
+  function withJournals(action: () => void): void {
+    if (lock === 'locked') setPasscode({ task: 'unlock', onDone: action })
+    else action()
+  }
 
   const tabs: Tabs = state ?? unsavedTabs
   // Creating a document takes a moment, and the tabs can change in the meantime.
@@ -62,8 +79,21 @@ function App(): React.JSX.Element | null {
     setTabs({ ...latestTabs.current, activeTab: null })
   }
 
+  function openFolder(path: string | null): void {
+    const open = (): void => openView({ kind: 'folder', path })
+    if (isInJournal(path)) withJournals(open)
+    else open()
+  }
+
+  function openMenu(place: { x: number; y: number }, item: Item | null): void {
+    const open = (): void => setMenu({ ...place, item })
+    // The menu can add a journal, and the folder looks empty while it is locked.
+    if (item?.kind === 'folder' && isInJournal(item.folder.path)) withJournals(open)
+    else open()
+  }
+
   function openItem(item: Item): void {
-    if (item.kind === 'folder') openView({ kind: 'folder', path: item.folder.path })
+    if (item.kind === 'folder') openFolder(item.folder.path)
     else openDoc(item.doc.id)
   }
 
@@ -76,7 +106,12 @@ function App(): React.JSX.Element | null {
     })
   }
 
-  async function createDoc(type: DocType, folder: string = ROOT_FOLDERS[type]): Promise<void> {
+  function createDoc(type: DocType, folder?: string): void {
+    if (type === 'journal') withJournals(() => addDoc(type, folder))
+    else addDoc(type, folder)
+  }
+
+  async function addDoc(type: DocType, folder: string = ROOT_FOLDERS[type]): Promise<void> {
     // A double-click must not create two documents.
     if (creating.current) return
     creating.current = true
@@ -124,8 +159,10 @@ function App(): React.JSX.Element | null {
   const ready = message !== null || (tree !== null && state !== null)
   if (!ready) return null
 
-  // A page whose file or folder is gone falls back to Home.
-  const folder = view.kind === 'folder' && view.path ? findFolder(tree ?? [], view.path) : null
+  // A page whose file or folder is gone, or locked, falls back to Home.
+  const isHidden = view.kind === 'folder' && lock === 'locked' && isInJournal(view.path)
+  const folder =
+    view.kind === 'folder' && view.path && !isHidden ? findFolder(tree ?? [], view.path) : null
   const showsFolders = view.kind === 'folder' && (view.path === null || folder !== null)
 
   const page = doc ? (
@@ -145,9 +182,9 @@ function App(): React.JSX.Element | null {
       key={folder?.path ?? ''}
       tree={tree ?? []}
       folder={folder}
-      onOpenFolder={(path) => openView({ kind: 'folder', path })}
+      onOpenFolder={openFolder}
       onOpen={openItem}
-      onMenu={(place, item) => setMenu({ ...place, item })}
+      onMenu={openMenu}
     />
   ) : (
     <Home onCreate={createDoc} />
@@ -159,6 +196,7 @@ function App(): React.JSX.Element | null {
         <Sidebar
           tree={tree ?? []}
           pins={state?.pins ?? []}
+          journalsLocked={lock === 'locked'}
           currentPath={doc?.path ?? folder?.path ?? null}
           collapsed={state?.sidebarCollapsed ?? false}
           theme={state?.theme ?? 'light'}
@@ -168,9 +206,10 @@ function App(): React.JSX.Element | null {
           onOpenSettings={() => setOpenDialog('settings')}
           onOpenHome={() => openView({ kind: 'home' })}
           onCreate={createDoc}
-          onOpenFolder={(path) => openView({ kind: 'folder', path })}
+          onOpenFolder={openFolder}
           onOpenDoc={({ id }) => openDoc(id)}
-          onMenu={(place, item) => setMenu({ ...place, item })}
+          onUnlockJournals={() => setPasscode({ task: 'unlock' })}
+          onMenu={openMenu}
         />
 
         <main className={styles.page}>
@@ -198,11 +237,24 @@ function App(): React.JSX.Element | null {
         />
 
         {openDialog === 'info' && <InfoDialog onClose={() => setOpenDialog(null)} />}
-        {openDialog === 'settings' && (
+        {openDialog === 'settings' && !passcode && (
           <SettingsDialog
             zoom={state && zoom}
             onZoomChange={setZoom}
+            lock={lock}
+            onPasscode={(task) => setPasscode({ task })}
             onClose={() => setOpenDialog(null)}
+          />
+        )}
+        {passcode && (
+          <PasscodeDialog
+            task={passcode.task}
+            refresh={refresh}
+            onDone={() => {
+              setPasscode(null)
+              passcode.onDone?.()
+            }}
+            onClose={() => setPasscode(null)}
           />
         )}
 

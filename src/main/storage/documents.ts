@@ -2,11 +2,16 @@
 // use "/", such as "To do/MATA 2627/01-27-2027.todo.json".
 import { randomUUID } from 'crypto'
 import { readdir, unlink } from 'fs/promises'
-import { join } from 'path'
+import { basename, join } from 'path'
 import { hasBody } from '../../shared/hasBody'
 import { DEFAULT_TITLE, ROOT_FOLDERS, type Doc, type DocType } from '../../shared/types'
 import { readJson, renameWithRetry, UnreadableFileError, writeJson } from './files'
+import { isSealed, journalKey, keyInUse, seal, unseal } from './journalKey'
 import { docExtension, docTypeOf, resolveInside, safeName, uniqueName } from './paths'
+
+// An encrypted journal. Versions of the app before 1.3 see it as made by a newer version, and
+// leave it alone.
+const SEALED_VERSION = 2
 
 export interface StoredDoc {
   path: string
@@ -38,22 +43,59 @@ export function createDoc(
       throw new Error(`A ${type} document cannot be created in "${folder}"`)
     }
     const doc = newDoc(type, now)
-    const extension = docExtension(type)
-    const fileName = uniqueName(doc.title, extension, await readdir(fullFolder))
-    await writeJson(join(fullFolder, fileName), doc)
+    const key = await keyFor(dataFolder, type)
+    const fileName = key
+      ? secretFileName()
+      : uniqueName(doc.title, docExtension(type), await readdir(fullFolder))
+    await writeDoc(join(fullFolder, fileName), doc, key)
     return { path: `${folder}/${fileName}`, doc }
   })
 }
 
 /** Opens a document. Throws UnreadableFileError if its contents are not valid. */
 export async function readDoc(dataFolder: string, path: string): Promise<Doc> {
+  return (await readStored(dataFolder, path)).doc
+}
+
+/** Opens a document, and tells whether its file is encrypted. */
+export async function readStored(
+  dataFolder: string,
+  path: string
+): Promise<{ doc: Doc; isSealed: boolean }> {
   const fullPath = await resolveInside(dataFolder, path)
-  const data: unknown = await readJson(fullPath)
   const type = docTypeOf(path)
+  const file = await readJson(fullPath, type === 'journal' ? [1, SEALED_VERSION] : [1])
+  const isSealed = file.schemaVersion === SEALED_VERSION
+  const data: unknown = isSealed ? unsealDoc(dataFolder, fullPath, file.sealed) : file
   if (!isDoc(data) || data.type !== type) {
     throw new UnreadableFileError(fullPath, `it is not a valid ${type ?? 'Master Folder'} document`)
   }
-  return data
+  return { doc: data, isSealed }
+}
+
+/** Writes a document to a full path, encrypted if there is a key. */
+export function writeDoc(fullPath: string, doc: Doc, key: Buffer | null): Promise<void> {
+  if (!key) return writeJson(fullPath, doc)
+  const text = JSON.stringify(doc)
+  const sealed = seal(key, 'journal', Buffer.from(text))
+  // This may replace the only readable copy, so it is checked first.
+  if (unseal(key, 'journal', sealed).toString() !== text) throw new Error('Encrypting failed')
+  const file = { schemaVersion: SEALED_VERSION, type: doc.type, sealed }
+  return writeJson(fullPath, file)
+}
+
+/** The key for a new or changed document, or null if it is not encrypted. */
+export async function keyFor(dataFolder: string, type: DocType): Promise<Buffer | null> {
+  return type === 'journal' ? journalKey(dataFolder) : null
+}
+
+/** A file name for an encrypted journal, which does not give away its title. */
+export function secretFileName(): string {
+  return randomUUID() + docExtension('journal')
+}
+
+export function isSecretName(path: string): boolean {
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/.test(basename(path))
 }
 
 /**
@@ -84,8 +126,10 @@ export function saveDoc(
     }
     if (!isDoc(next)) throw new Error(`The new contents of "${path}" are not valid`)
 
-    await writeJson(await resolveInside(dataFolder, path), next)
-    if (next.title === saved.title) return { path, doc: next }
+    const key = await keyFor(dataFolder, next.type)
+    await writeDoc(await resolveInside(dataFolder, path), next, key)
+    // The name of an encrypted journal does not follow its title.
+    if (key || next.title === saved.title) return { path, doc: next }
     return { path: await renameToTitle(dataFolder, path, next), doc: next }
   })
 }
@@ -144,6 +188,16 @@ async function renameToTitle(dataFolder: string, path: string, doc: Doc): Promis
     return path
   }
   return `${folder}/${newName}`
+}
+
+function unsealDoc(dataFolder: string, fullPath: string, sealed: unknown): unknown {
+  const key = keyInUse(dataFolder)
+  try {
+    if (isSealed(sealed)) return JSON.parse(unseal(key, 'journal', sealed).toString())
+  } catch {
+    // Changed, damaged, or encrypted with a passcode that was removed.
+  }
+  throw new UnreadableFileError(fullPath, 'it could not be decrypted')
 }
 
 function isDoc(data: unknown): data is Doc {

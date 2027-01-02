@@ -1,20 +1,38 @@
 import { useState } from 'react'
 import { nextZoom } from '../lib/zoom'
 import { useAppInfo } from '../lib/useAppInfo'
-import { keepAllDocs, saveAll } from '../lib/useDocument'
+import { keepAllDocs, lockJournals, saveAll } from '../lib/useDocument'
 import { messageOf } from '../../../shared/messages'
+import type { JournalLock } from '../../../shared/types'
 import Dialog from './Dialog'
 import styles from './Dialog.module.css'
+import type { PasscodeTask } from './PasscodeDialog'
 
 interface SettingsDialogProps {
   /** The size of the app, or null if it could not be loaded. */
   zoom: number | null
   onZoomChange: (zoom: number) => void
+  /** Null if the files could not be read. */
+  lock: JournalLock | null
+  /** Opens the dialog that asks for a passcode. */
+  onPasscode: (task: PasscodeTask) => void
   onClose: () => void
 }
 
-/** The size of the app, and where the user's files are kept. */
-function SettingsDialog({ zoom, onZoomChange, onClose }: SettingsDialogProps): React.JSX.Element {
+const LOCK_TEXTS: Record<JournalLock, string> = {
+  off: 'A passcode encrypts all your journals, so nobody else can read them.',
+  unlocked: 'Your journals are encrypted. They are unlocked until you close the app.',
+  locked: 'Your journals are encrypted and locked.'
+}
+
+/** The size of the app, the passcode for journals, and where the user's files are kept. */
+function SettingsDialog({
+  zoom,
+  onZoomChange,
+  lock,
+  onPasscode,
+  onClose
+}: SettingsDialogProps): React.JSX.Element {
   const info = useAppInfo()
   const [problem, setProblem] = useState<string | null>(null)
   /** The user is picking a folder, or the files are being copied. */
@@ -48,6 +66,15 @@ function SettingsDialog({ zoom, onZoomChange, onClose }: SettingsDialogProps): R
     setIsChanging(false)
   }
 
+  async function lockNow(): Promise<void> {
+    setProblem(null)
+    try {
+      await lockJournals()
+    } catch (error) {
+      setProblem(messageOf(error))
+    }
+  }
+
   // Stays open while changing, so nothing can be edited in the old folder.
   const close = (): void => {
     if (!isChanging) onClose()
@@ -73,25 +100,49 @@ function SettingsDialog({ zoom, onZoomChange, onClose }: SettingsDialogProps): R
         </>
       )}
 
+      {lock !== null && (
+        <>
+          <h3 className={styles.heading}>Journal passcode</h3>
+          <p className={styles.text}>{LOCK_TEXTS[lock]}</p>
+          <div className={styles.pills}>
+            {lock === 'off' && (
+              <Pill disabled={isChanging} onClick={() => onPasscode('set')}>
+                Set passcode
+              </Pill>
+            )}
+            {lock === 'locked' && (
+              <Pill disabled={isChanging} onClick={() => onPasscode('unlock')}>
+                Unlock
+              </Pill>
+            )}
+            {lock === 'unlocked' && (
+              <Pill disabled={isChanging} onClick={lockNow}>
+                Lock journals
+              </Pill>
+            )}
+            {lock !== 'off' && (
+              <>
+                <Pill disabled={isChanging} onClick={() => onPasscode('change')}>
+                  Change
+                </Pill>
+                <Pill disabled={isChanging} onClick={() => onPasscode('remove')}>
+                  Remove
+                </Pill>
+              </>
+            )}
+          </div>
+        </>
+      )}
+
       <h3 className={styles.heading}>Where your files are kept</h3>
       <p className={styles.text}>{info?.dataFolder}</p>
       <div className={styles.pills}>
-        <button
-          type="button"
-          className={`${styles.button} ${styles.pill}`}
-          disabled={isChanging}
-          onClick={open}
-        >
+        <Pill disabled={isChanging} onClick={open}>
           Open folder
-        </button>
-        <button
-          type="button"
-          className={`${styles.button} ${styles.pill}`}
-          disabled={isChanging}
-          onClick={change}
-        >
+        </Pill>
+        <Pill disabled={isChanging} onClick={change}>
           {isChanging ? 'Changing...' : 'Change'}
-        </button>
+        </Pill>
       </div>
       <p className={styles.text}>
         Changing it copies your files to the new folder. The old folder is left as it is.
@@ -102,6 +153,25 @@ function SettingsDialog({ zoom, onZoomChange, onClose }: SettingsDialogProps): R
         </p>
       )}
     </Dialog>
+  )
+}
+
+interface PillProps {
+  disabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}
+
+function Pill({ disabled, onClick, children }: PillProps): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      className={`${styles.button} ${styles.pill}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
   )
 }
 

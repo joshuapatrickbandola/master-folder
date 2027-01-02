@@ -2,8 +2,15 @@
 import { mkdir, readdir, rm } from 'fs/promises'
 import { join, relative, sep } from 'path'
 import { DEFAULT_TITLE, ROOT_FOLDERS, type Doc } from '../../shared/types'
-import { oneAtATime, readDoc, saveDoc, type StoredDoc } from './documents'
-import { writeJson } from './files'
+import {
+  keyFor,
+  oneAtATime,
+  readDoc,
+  saveDoc,
+  secretFileName,
+  writeDoc,
+  type StoredDoc
+} from './documents'
 import { docExtension, docTypeOf, resolveInside, safeName, uniqueName } from './paths'
 
 /**
@@ -57,8 +64,11 @@ function restoreDoc(dataFolder: string, path: string, edited: Doc): Promise<Stor
     const title = edited.title.trim() ? edited.title : DEFAULT_TITLE
     const doc: Doc = { ...edited, title, updatedAt: new Date().toISOString() }
     const extension = docExtension(doc.type)
-    const name = uniqueName(safeName(title, DEFAULT_TITLE), extension, await readdir(fullFolder))
-    await writeJson(join(fullFolder, name), doc)
+    const key = await keyFor(dataFolder, doc.type)
+    const name = key
+      ? secretFileName()
+      : uniqueName(safeName(title, DEFAULT_TITLE), extension, await readdir(fullFolder))
+    await writeDoc(join(fullFolder, name), doc, key)
 
     const newPath = `${folder}/${name}`
     try {

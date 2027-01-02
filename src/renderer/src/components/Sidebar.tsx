@@ -33,6 +33,8 @@ interface SidebarProps {
   pins: Pin[]
   /** The path of the open document or folder, or null on Home. */
   currentPath: string | null
+  /** Hides the journals, and shows a row to unlock them instead. */
+  journalsLocked: boolean
   collapsed: boolean
   theme: AppState['theme']
   onToggle: () => void
@@ -43,6 +45,7 @@ interface SidebarProps {
   onCreate: (type: DocType) => void
   onOpenFolder: (path: string) => void
   onOpenDoc: (doc: DocSummary) => void
+  onUnlockJournals: () => void
   /** A right-click on a file or folder. */
   onMenu: (place: { x: number; y: number }, item: Item) => void
 }
@@ -51,6 +54,7 @@ function Sidebar({
   tree,
   pins,
   currentPath,
+  journalsLocked,
   collapsed,
   theme,
   onToggle,
@@ -61,6 +65,7 @@ function Sidebar({
   onCreate,
   onOpenFolder,
   onOpenDoc,
+  onUnlockJournals,
   onMenu
 }: SidebarProps): React.JSX.Element {
   const otherTheme = theme === 'dark' ? 'light' : 'dark'
@@ -154,6 +159,9 @@ function Sidebar({
 
         {(Object.keys(ROOT_FOLDERS) as DocType[]).map((type) => (
           <SidebarSection key={type} title={ROOT_FOLDERS[type]} limit={type === 'todo' ? 4 : 3}>
+            {type === 'journal' && journalsLocked && (
+              <SidebarRow icon={ICONS.journal} label="Unlock journals" onClick={onUnlockJournals} />
+            )}
             {docsOfType(tree, type).map((doc) => (
               <SidebarRow
                 key={doc.id}

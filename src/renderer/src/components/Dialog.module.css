@@ -71,6 +71,21 @@
   background: var(--bwhite-1);
 }
 
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.text + .fields,
+.fields + .text {
+  margin-top: 16px;
+}
+
+.warning {
+  color: var(--bblack-1);
+}
+
 .input:focus {
   border-color: var(--bblack-1);
   outline: none;

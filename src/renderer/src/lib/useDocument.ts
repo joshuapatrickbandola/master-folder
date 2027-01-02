@@ -1,7 +1,7 @@
 // Loads an open document, and saves its edits even after its tab is left or closed.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { messageOf } from '../../../shared/messages'
-import type { Doc, DocSummary } from '../../../shared/types'
+import { ROOT_FOLDERS, type Doc, type DocSummary } from '../../../shared/types'
 import { createAutosave, type Autosave } from './autosave'
 
 export interface OpenDocument {
@@ -161,6 +161,22 @@ export async function deleteAndForget(path: string): Promise<void> {
   for (const entry of entries.values()) {
     if (`${entry.path}/`.startsWith(`${path}/`)) entry.autosave.discard()
   }
+}
+
+/** Locks the journals and loads the page again. Throws if some could not be saved. */
+export async function lockJournals(): Promise<void> {
+  // While locked, they could not be saved or removed.
+  if (!(await saveAll())) {
+    throw new Error('Your last changes could not be saved, so your journals were not locked.')
+  }
+  const journals = [...entries].filter(([, { path }]) =>
+    path.startsWith(`${ROOT_FOLDERS.journal}/`)
+  )
+  await Promise.all(journals.map(([id]) => removeIfBlank(id)))
+  await window.api.lockJournals()
+  keepAllDocs()
+  // Nothing else clears everything the page remembers, such as photos it has shown.
+  window.location.reload()
 }
 
 /** Saves the last edits, and removes blank new documents, before the window closes. Use it once, for the whole app. */

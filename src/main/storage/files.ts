@@ -3,8 +3,6 @@ import { randomUUID } from 'crypto'
 import { open, readFile, rename, rm } from 'fs/promises'
 import { setTimeout as wait } from 'timers/promises'
 
-const SCHEMA_VERSION = 1
-
 // Antivirus and backup tools can hold a file for a moment, so replacing it is retried.
 const BUSY_CODES = ['EPERM', 'EACCES', 'EBUSY']
 const RETRY_DELAYS_MS = [20, 50, 100, 200]
@@ -18,11 +16,14 @@ export class UnreadableFileError extends Error {
 }
 
 export interface Versioned {
-  schemaVersion: 1
+  schemaVersion: number
 }
 
 /** Reads a JSON file and checks its schema version. Never changes the file. */
-export async function readJson(path: string): Promise<Versioned & Record<string, unknown>> {
+export async function readJson(
+  path: string,
+  versions = [1]
+): Promise<Versioned & Record<string, unknown>> {
   const text = await readFile(path, 'utf8')
 
   let data: unknown
@@ -37,7 +38,7 @@ export async function readJson(path: string): Promise<Versioned & Record<string,
     throw new UnreadableFileError(path, 'it does not contain a document')
   }
   const version = (data as Record<string, unknown>).schemaVersion
-  if (version !== SCHEMA_VERSION) {
+  if (!versions.includes(version as number)) {
     throw new UnreadableFileError(path, `its schema version is ${JSON.stringify(version)}`)
   }
   return data as Versioned & Record<string, unknown>

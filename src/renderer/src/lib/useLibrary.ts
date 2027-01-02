@@ -1,11 +1,13 @@
 // Loads the folder tree and app state, and keeps them up to date.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { messageOf } from '../../../shared/messages'
-import type { AppState, FolderNode } from '../../../shared/types'
+import type { AppState, FolderNode, JournalLock } from '../../../shared/types'
 
 export interface Library {
   /** Null until the first scan finishes. */
   tree: FolderNode[] | null
+  /** Whether the journals in the tree are hidden. Null until the first scan finishes. */
+  lock: JournalLock | null
   /** Null until it is loaded, or if it could not be read. */
   state: AppState | null
   /** The latest problem in plain text, or null. */
@@ -18,6 +20,7 @@ export interface Library {
 
 export function useLibrary(): Library {
   const [tree, setTree] = useState<FolderNode[] | null>(null)
+  const [lock, setLock] = useState<JournalLock | null>(null)
   const [state, setState] = useState<AppState | null>(null)
   // Kept apart, so a successful scan does not hide a problem with the app state.
   const [scanError, setScanError] = useState<string | null>(null)
@@ -29,10 +32,11 @@ export function useLibrary(): Library {
     const scan = ++latestScan.current
     // A slow scan must not replace the result of a newer one.
     const isLatest = (): boolean => scan === latestScan.current
-    return window.api.scanFolders().then(
-      (result) => {
+    return Promise.all([window.api.scanFolders(), window.api.journalLock()]).then(
+      ([result, lock]) => {
         if (!isLatest()) return
         setTree(result)
+        setLock(lock)
         setScanError(null)
       },
       (problem) => {
@@ -84,5 +88,5 @@ export function useLibrary(): Library {
     return () => window.removeEventListener('focus', refresh)
   }, [refresh])
 
-  return { tree, state, error: stateError ?? scanError, refresh, updateState }
+  return { tree, lock, state, error: stateError ?? scanError, refresh, updateState }
 }

@@ -89,6 +89,12 @@ export interface PlanDoc extends BaseDoc {
 
 export type Doc = TodoDoc | NoteDoc | PlanDoc
 
+/**
+ * Whether journals have a passcode, and whether it was entered since the app started.
+ * While they are locked, the Journal folder is empty in the folder tree.
+ */
+export type JournalLock = 'off' | 'locked' | 'unlocked'
+
 // Folder tree, built by scanning the disk and never saved.
 // Paths are relative to the data folder and use "/", such as "To do/MATA 2627".
 

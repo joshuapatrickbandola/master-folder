@@ -22,12 +22,14 @@ afterEach(async () => {
 
 describe('addImage', () => {
   it('copies an image into the folder of its document', async () => {
-    expect(await addImage(data, ID, 'My photo.png', PNG)).toBe(`${ID}/My photo.png`)
+    expect(await addImage(data, ID, 'lecture', 'My photo.png', PNG)).toBe(`${ID}/My photo.png`)
     expect(await readFile(join(assets, 'My photo.png'))).toEqual(PNG)
   })
 
   it('never replaces an image with the same name, even when added together', async () => {
-    const paths = await Promise.all([1, 2, 3].map(() => addImage(data, ID, 'a.png', PNG)))
+    const paths = await Promise.all(
+      [1, 2, 3].map(() => addImage(data, ID, 'lecture', 'a.png', PNG))
+    )
     expect(paths).toEqual([`${ID}/a.png`, `${ID}/a (2).png`, `${ID}/a (3).png`])
   })
 
@@ -37,7 +39,7 @@ describe('addImage', () => {
     ['webp', 'RIFF\x01\x02\x03\x04WEBP and the rest'],
     ['avif', '\x00\x00\x00\x20ftypavif and the rest']
   ])('recognises a %s by its contents, whatever its name', async (extension, contents) => {
-    const path = await addImage(data, ID, 'wrong.png', Buffer.from(contents, 'latin1'))
+    const path = await addImage(data, ID, 'lecture', 'wrong.png', Buffer.from(contents, 'latin1'))
     expect(path).toBe(`${ID}/wrong.${extension}`)
   })
 
@@ -47,30 +49,32 @@ describe('addImage', () => {
     ['why? a|b.png', `${ID}/why- a-b.png`],
     ['', `${ID}/image.png`]
   ])('makes the name %j safe', async (name, expected) => {
-    expect(await addImage(data, ID, name, PNG)).toBe(expected)
+    expect(await addImage(data, ID, 'lecture', name, PNG)).toBe(expected)
   })
 
   it('refuses files that are not images, and leaves nothing behind', async () => {
-    await expect(addImage(data, ID, 'a.png', Buffer.from('<svg>text</svg>'))).rejects.toThrow(
+    await expect(
+      addImage(data, ID, 'lecture', 'a.png', Buffer.from('<svg>text</svg>'))
+    ).rejects.toThrow('not a PNG')
+    await expect(addImage(data, ID, 'lecture', 'a.png', Buffer.alloc(0))).rejects.toThrow(
       'not a PNG'
     )
-    await expect(addImage(data, ID, 'a.png', Buffer.alloc(0))).rejects.toThrow('not a PNG')
     expect(await readdir(data)).toEqual([])
   })
 
   it('refuses images over 50 MB', async () => {
     const large = Buffer.concat([PNG, Buffer.alloc(50 * 1024 * 1024)])
-    await expect(addImage(data, ID, 'a.png', large)).rejects.toThrow('larger than 50 MB')
+    await expect(addImage(data, ID, 'lecture', 'a.png', large)).rejects.toThrow('larger than 50 MB')
   })
 
   it('refuses a document id that is not a UUID', async () => {
-    await expect(addImage(data, '..', 'a.png', PNG)).rejects.toThrow(UnsafePathError)
+    await expect(addImage(data, '..', 'lecture', 'a.png', PNG)).rejects.toThrow(UnsafePathError)
   })
 })
 
 describe('readImage', () => {
   it('returns the image and its type', async () => {
-    const path = await addImage(data, ID, 'a.png', PNG)
+    const path = await addImage(data, ID, 'lecture', 'a.png', PNG)
     expect(await readImage(data, path)).toEqual({ bytes: PNG, mime: 'image/png' })
   })
 
