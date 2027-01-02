@@ -1,8 +1,8 @@
-/* The column that holds a document. The space above it shrinks in a short window. */
+/* The column that holds a document. It starts just below the zoom buttons at every size. */
 .page {
   max-width: 808px;
   margin: 0 auto;
-  padding: clamp(48px, 19.24vh, 197px) 48px 96px;
+  padding: 56px 48px 96px;
 }
 
 .message {
